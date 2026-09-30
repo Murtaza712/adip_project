@@ -1,6 +1,6 @@
 # Fdb version 4
-["pdflatex"] 1790765560.94127 "/run/media/murtaza/linux_drive/uni_stuff_git/sem_5/Adip/adip project/proposal/propsal_new.tex" "propsal_new.pdf" "propsal_new" 1790765562.86873 0
-  "/run/media/murtaza/linux_drive/uni_stuff_git/sem_5/Adip/adip project/proposal/propsal_new.tex" 1790765457.56397 19826 1110fee7e323deb9bc492fd21ef702cd ""
+["pdflatex"] 1790778940.91076 "/run/media/murtaza/linux_drive/uni_stuff_git/sem_5/Adip/adip project/proposal/propsal_new.tex" "propsal_new.pdf" "propsal_new" 1790778942.7025 0
+  "/run/media/murtaza/linux_drive/uni_stuff_git/sem_5/Adip/adip project/proposal/propsal_new.tex" 1790778862.06121 17101 d1835f8c387d253f8045913430646d5a ""
   "/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-ts1.enc" 1775415801 2900 1537cc8184ad1792082cd229ecc269f4 ""
   "/usr/share/texmf-dist/fonts/map/fontname/texfonts.map" 1775415801 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "/usr/share/texmf-dist/fonts/tfm/jknappen/ec/tcrm1095.tfm" 1775415801 1536 02c06700a42be0f5a28664c7273f82e7 ""
@@ -201,9 +201,9 @@
   "/usr/share/texmf-dist/web2c/texmf.cnf" 1775415801 43569 fd570f2fa160877d211e859f687312ba ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1789038624 5385779 47c0c393a77fd4a098bacfd57d66b88a ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1789038464 3084553 286f54f998c9f0dd1703a57598abb761 ""
-  "propsal_new.aux" 1790765562.71692 584 ae0d4242b7afc2ec2647255cb2a74d3a "pdflatex"
-  "propsal_new.out" 1790765562.3849 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
-  "propsal_new.tex" 1790765457.56397 19826 1110fee7e323deb9bc492fd21ef702cd ""
+  "propsal_new.aux" 1790778942.53365 450 f2f70db3235e0c21f686d88b376e8f96 "pdflatex"
+  "propsal_new.out" 1790778942.25663 0 d41d8cd98f00b204e9800998ecf8427e "pdflatex"
+  "propsal_new.tex" 1790778862.06121 17101 d1835f8c387d253f8045913430646d5a ""
   (generated)
   "propsal_new.aux"
   "propsal_new.log"

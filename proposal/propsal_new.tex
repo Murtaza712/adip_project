@@ -178,26 +178,34 @@ Our system is grounded in an exhaustive synthesis of recent peer-reviewed studie
         \item \textit{What We Are Doing Differently:} VasculoGNN constructs its anatomical graph directly from the physical tissue (vessel tortuosity and lesions), eliminating dependency on external paperwork.
     \end{itemize}
 
-    \item \textbf{Shi et al. (2026) -- Multi-stage Transfer Learning Framework:}
+    \item \textbf{Shi et al. (\textit{IEEE}, 2021) -- Multi-stage Transfer Learning Framework:}
     \begin{itemize}
-        \item \textit{Approach:} Uses multi-stage transfer learning and Class-Balanced Cross-Entropy (CBCE) on EfficientNet-B5 to handle DR class imbalance on small datasets.
-        \item \textit{Issues:} Still relies on a massive deep learning backbone to extract features from pixels.
-        \item \textit{What We Are Doing Differently:} We bypass the deep learning feature extraction completely. Classical DIP natively handles data scarcity and imbalance because the math (Frangi/Top-Hat) requires zero training data.
+        \item \textit{Approach:} Handled small datasets (IDRiD) via chained multi-stage transfer learning (ImageNet $\rightarrow$ Eyepacs $\rightarrow$ DDR $\rightarrow$ IDRiD) and Class-Balanced Cross-Entropy.
+        \item \textit{Issues:} Required massive sequential pre-training of a heavy EfficientNet-B5 just to learn basic retinal structures.
+        \item \textit{What We Are Doing Differently:} We replace deep feature extraction entirely with pure classical math (Frangi/Zhang-Suen), creating an exponentially lighter "Green AI" approach that doesn't need pre-training on 3 massive datasets.
     \end{itemize}
 
-    \item \textbf{Hussain et al. (2026) -- Lightweight YOLOv11 Framework:}
+    \item \textbf{Hussain et al. (\textit{CMES}, 2026) -- Lightweight YOLOv11 Framework:}
     \begin{itemize}
-        \item \textit{Approach:} Adapted YOLOv11 for multi-class retinal triage using C2PSA attention.
-        \item \textit{Issues:} YOLO architectures sacrifice fine-grained spatial details, and the baseline studies they compared to suffered from data leakage.
-        \item \textit{What We Are Doing Differently:} Our topological graph approach natively preserves the exact spatial geometry of microscopic lesions without the resolution degradation inherent in YOLO downsampling grids.
+        \item \textit{Approach:} Adapted YOLOv11 for multi-class retinal triage using C2PSA attention to upweight pathological biomarkers.
+        \item \textit{Issues:} While lightweight, extreme spatial compression in YOLO architectures inherently destroys fine-grained microscopic details.
+        \item \textit{What We Are Doing Differently:} Instead of using neural networks to extract spatial features and risk losing resolution, we use zero-parameter Classical DIP to perfectly preserve microscopic spatial geometry natively.
     \end{itemize}
-    
-    \item \textbf{Uprety et al. \& Shanthala et al. (2026) -- RetineXAI \& RetinoFusionNet (Transformers):}
+
+    \item \textbf{Uprety et al. (\textit{IJCISIM}, 2026) -- RetineXAI:}
     \begin{itemize}
-        \item \textit{Approach:} Built massive dual-branch architectures (EfficientNet + Swin Transformer, over 400M parameters) or complex Prototype Learning Modules just to achieve explainability in DR grading.
-        \item \textit{Issues:} These models are computationally prohibitive ("Red AI") and rely on post-hoc heatmaps (like Grad-CAM++) to guess what the model learned.
-        \item \textit{What We Are Doing Differently:} "Green AI". Our GNN operates on mathematically extracted vessels and lesions. Interpretability is guaranteed by design (XAI), requiring a fraction of the parameters and compute.
+        \item \textit{Approach:} Achieved 96.14\% accuracy using a massive 418.3M parameter dual-branch network (EfficientNetV2-L + Swin Transformer-L) and tri-modal explainability (Grad-CAM++, SHAP, LIME).
+        \item \textit{Issues:} Heavily reliant on computationally expensive post-hoc heatmap hacks to guess what the black box learned.
+        \item \textit{What We Are Doing Differently:} Our biological graph explicitly extracts vessels and bifurcations first. Our GNN is inherently interpretable by design without needing 400 million parameters.
     \end{itemize}
+
+    \item \textbf{Shanthala et al. (\textit{ETASR}, 2026) -- RetinoFusionNet:}
+    \begin{itemize}
+        \item \textit{Approach:} Integrated Vision Transformers (ViTs) with a Prototype Learning Module to associate predictions with learned disease-specific visual anchors.
+        \item \textit{Issues:} Transformers are computationally prohibitive, and adding a complex prototype module just to prove to doctors what the ViT is looking at is highly inefficient.
+        \item \textit{What We Are Doing Differently:} Instead of trying to add interpretability on top of a black box, we build interpretability natively into the data structure by using classical DIP graphs.
+    \end{itemize}
+
 \end{enumerate}
 
 \vspace{0.2em}
@@ -289,7 +297,7 @@ Our system is grounded in an exhaustive synthesis of recent peer-reviewed studie
 \bibitem{shukla2024hybridfusionnet} A.~Shukla \textit{et al.}, ``HybridFusionNet: Deep learning for multi-stage diabetic retinopathy detection,'' \textit{MDPI Technologies}, 2024.
 \bibitem{lamti2026spatial} S.~Lamti \textit{et al.}, ``Spatial-AttVesNet: Compact U-Net with attention for retinal vascular image segmentation,'' \textit{IJIES}, 2026.
 \bibitem{zedadra2025graph} A.~Zedadra \textit{et al.}, ``Graph-aware multimodal deep learning for classification of diabetic retinopathy images,'' \textit{IEEE Access}, 2025.
-\bibitem{shi2026transfer} L.~Shi \textit{et al.}, ``A Multi-stage Transfer Learning Framework for Diabetic Retinopathy Grading on Small Data,'' \textit{IEEE}, 2026.
+\bibitem{shi2021transfer} L.~Shi \textit{et al.}, ``A Multi-stage Transfer Learning Framework for Diabetic Retinopathy Grading on Small Data,'' \textit{IEEE}, 2021.
 \bibitem{hussain2026yolo} J.~Hussain \textit{et al.}, ``A Lightweight YOLOv11 Framework for Multi-Class Retinal Disease Classification,'' \textit{CMES}, 2026.
 \bibitem{uprety2026retinexai} D.~C.~Uprety \textit{et al.}, ``An Explainable AI-Based Predictive Modeling Framework for Early Detection of Diabetic Retinopathy,'' \textit{IJCISIM}, 2026.
 \bibitem{shanthala2026retinofusion} K.~V.~Shanthala \textit{et al.}, ``RetinoFusionNet: A Scalable and Interpretable Vision Transformer Framework for Diabetic Retinopathy Detection,'' \textit{ETASR}, 2026.
