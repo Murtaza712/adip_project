@@ -1,0 +1,301 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!80!black,
+    citecolor=blue!80!black,
+    urlcolor=blue!80!black
+}
+
+\tcbset{
+    sharp corners,
+    boxrule=0.5pt,
+    colback=white,
+    colframe=black,
+    left=5pt,
+    right=5pt,
+    top=3pt,
+    bottom=3pt,
+    breakable
+}
+
+\setlist{noitemsep, topsep=1pt, parsep=0pt}
+
+\begin{document}
+
+% =========================================================================
+% Official Habib University Course Header
+% =========================================================================
+\noindent
+{\sffamily
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}m{2.8cm}|X|}
+\hline
+\multirow{4}{*}{[Habib Logo]} 
+& \textbf{Course: CS/CE 446/452 -- Applied Digital Image Processing} \newline \textbf{(L1)} \\ \cline{2-2}
+& Semester: Fall 2026 \\ \cline{2-2}
+& Instructor: Dr Imran Naseem \\ \cline{2-2}
+& Document: Proposal Performa \\ \hline
+\end{tabularx}
+}
+
+\vspace{0.4em}
+
+% =========================================================================
+% Section 1: Project Title
+% =========================================================================
+\subsection*{1. Project Title}
+\textit{\small (Concise and descriptive)}
+
+\vspace{0.1em}
+\begin{tcolorbox}
+\textbf{\large VasculoGNN: Explainable Heterogeneous Graph Neural Networks for 5-Stage Diabetic Retinopathy Severity Grading via Classical DIP}
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 2: Team Members
+% =========================================================================
+\subsection*{2. Team Members}
+\textit{\small (Name, Roll Number)}
+
+\vspace{0.1em}
+\noindent
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{|c|X|c|}
+\hline
+\textbf{S. No.} & \textbf{Student Name} & \textbf{Roll Number} \\ \hline
+1. & Syed Faraz & sf10162 \\ \hline
+2. & Muhammad Murtaza & mm09736 \\ \hline
+\end{tabularx}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 3: Problem Statement
+% =========================================================================
+\subsection*{3. Problem Statement (What problem are you solving?)}
+\textit{\small (2--3 sentences describing the issue/need in the context of image processing)}
+
+\vspace{0.1em}
+\begin{tcolorbox}
+The human retinal microvasculature provides the only non-invasive window into circulatory diseases, where structural alterations (caliber narrowing, abnormal tortuosity) and extravascular lesions (microaneurysms, hemorrhages) define the 5 progressive stages of Diabetic Retinopathy (DR). However, contemporary commercial and academic deep neural networks (like YOLO and Vision Transformers) operate as uninterpretable black boxes, require massive computational power, and struggle with severe class imbalance in medical datasets. This project addresses this challenge by engineering a deterministic digital image processing pipeline to extract a "Heterogeneous Retinal Graph" (mapping both vessels and lesions), coupled with a lightweight Graph Attention Network (GNN) to achieve fully explainable, high-accuracy, and computationally efficient ("Green AI") 5-stage DR severity grading.
+
+\vspace{0.5em}
+\noindent
+\begin{tabularx}{\textwidth}{|c|l|X|}
+\hline
+\textbf{Class} & \textbf{Severity Level} & \textbf{Key Clinical Biomarkers (ICDR Standard)} \\ \hline
+0 & Normal & Healthy retina, no visible abnormalities. \\ \hline
+1 & Mild NPDR & Presence of microaneurysms only. \\ \hline
+2 & Moderate NPDR & More than just microaneurysms, but less than Severe NPDR (e.g., hard exudates). \\ \hline
+3 & Severe NPDR & Venous beading, severe intraretinal microvascular abnormalities (IRMA). \\ \hline
+4 & Proliferative DR (PDR) & Neovascularization (abnormal new vessel growth), vitreous/preretinal hemorrhage. \\ \hline
+\end{tabularx}
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 4: Objectives
+% =========================================================================
+\subsection*{4. Objectives}
+\textit{\small (List 2--4 clear and measurable goals of your project)}
+
+\vspace{0.1em}
+\begin{enumerate}[label=\arabic*., leftmargin=1.5em]
+    \item \textbf{Deterministic Optical Restoration:} Eliminate non-uniform flash vignetting and boost microscopic capillary contrast using green-channel optical absorption modeling and customized CLAHE.
+    \item \textbf{Heterogeneous Feature Extraction:} Accurately segment curvilinear vessels using multiscale Frangi 2D Hessian eigenvalue analysis, while simultaneously isolating clinically vital planar lesions (microaneurysms, exudates) using morphological Top-Hat filtering.
+    \item \textbf{Topological Graph Construction:} Reduce segmented vascular ribbons to a 1-pixel centerline skeleton using Zhang-Suen thinning, and construct a heterogeneous mathematical graph connecting vascular bifurcations (structural nodes) with proximate lesions (pathological nodes).
+    \item \textbf{Explainable 5-Stage DR Grading:} Train a lightweight Graph Attention Network (GAT) on the extracted heterogeneous graphs to achieve high accuracy on the 5-stage ICDR scale (Normal, Mild, Moderate, Severe, Proliferative DR), generating biologically interpretable attention heatmaps without black-box deep learning feature extractors.
+\end{enumerate}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 5: Proposed Methodology
+% =========================================================================
+\subsection*{5. Proposed Methodology}
+
+\vspace{0.1em}
+\begin{tcolorbox}
+\textbf{A. Literature Foundations: Prior Approaches, Critical Limitations, and Our Solutions}
+
+Our system is grounded in an exhaustive synthesis of recent peer-reviewed studies:
+
+\begin{enumerate}[label={[\arabic*]}, leftmargin=1.8em]
+    \item \textbf{Jin et al. (\textit{Nature Scientific Data}, 2022) -- FIVES Benchmark Dataset:}
+    \begin{itemize}
+        \item \textit{Approach:} Established a gold-standard dataset of high-resolution fundus images with crowdsourced pixel-level vessel ground truth.
+        \item \textit{Issues:} Automated AI models hit an empirical ceiling of only $\sim 0.82$ Dice. Furthermore, the clinical multi-stage disease labels are often ignored in favor of pure vessel segmentation.
+        \item \textit{What We Are Doing Differently:} We use classical DIP to mathematically extract vessels without deep learning bottlenecks, using the resulting structural map for complex 5-stage DR severity classification, rather than treating segmentation as the final goal.
+    \end{itemize}
+
+    \item \textbf{Phimphisan \& Sriwiboon (\textit{ETASR}, Dec 2024) -- CLAHE + Deep Learning Hybrid:}
+    \begin{itemize}
+        \item \textit{Approach:} Integrated customized CLAHE with a lightweight CNN.
+        \item \textit{Issues:} While CLAHE boosted accuracy, the system remains an opaque black-box CNN operating on raw pixel grids with zero anatomical segmentation or clinical explainability.
+        \item \textit{What We Are Doing Differently:} We adopt their empirically validated CLAHE parameters for Phase 1 optical restoration, but completely replace the black-box CNN with deterministic morphological extraction and anatomical graph intelligence.
+    \end{itemize}
+
+    \item \textbf{Ishtiaq et al. (\textit{MDPI Diagnostics}, May 2023) -- Hybrid Features vs. Pure CNNs:}
+    \begin{itemize}
+        \item \textit{Issues:} Proved that pure deep CNNs hit an accuracy ceiling of 82\%--86\% on large datasets. However, their extracted features were statistical pixel textures rather than true anatomical blood vessels.
+        \item \textit{What We Are Doing Differently:} Rather than abstract textures, our DIP pipeline extracts genuine physiological vascular morphology (centerline tortuosity, vascular density) and explicit lesion proximity.
+    \end{itemize}
+
+    \item \textbf{Shukla et al. (\textit{MDPI Technologies}, Dec 2024) -- Multi-Stage Failure of CNNs:}
+    \begin{itemize}
+        \item \textit{Issues:} Proved that monolithic CNNs (ResNet, VGG16) collapse on multi-stage DR grading. Standalone ViTs miss localized microvascular lesions, while CNNs confuse adjacent severity stages.
+        \item \textit{What We Are Doing Differently:} We resolve the multi-class accuracy collapse by projecting the image into a heterogeneous biological graph, eliminating visual noise and enabling precise topological reasoning without heavy transformer compute.
+    \end{itemize}
+
+    \item \textbf{Lamti et al. (\textit{IJIES}, Feb 2026) -- Deep Learning Vessel Segmentation Limits:}
+    \begin{itemize}
+        \item \textit{Issues:} In severe pathology, attention U-Nets hallucinate false vessels around round drusen and exudates.
+        \item \textit{What We Are Doing Differently:} We utilize a multiscale Frangi Hessian filter to detect true curvilinear vessels, and run a parallel Morphological Top-Hat filter to explicitly capture the planar lesions (drusen/exudates). This ensures both structures are preserved accurately as distinct node types, eliminating deep learning hallucinations.
+    \end{itemize}
+
+    \item \textbf{Zedadra et al. (\textit{IEEE Access}, May 2025) -- Graph-Aware Deep Learning (DRdiag):}
+    \begin{itemize}
+        \item \textit{Issues:} Their GNN relies on patient-specific tabular metadata (historical duration of diabetes) to construct graph edges.
+        \item \textit{What We Are Doing Differently:} VasculoGNN constructs its anatomical graph directly from the physical tissue (vessel tortuosity and lesions), eliminating dependency on external paperwork.
+    \end{itemize}
+
+    \item \textbf{Shi et al. (2026) -- Multi-stage Transfer Learning Framework:}
+    \begin{itemize}
+        \item \textit{Approach:} Uses multi-stage transfer learning and Class-Balanced Cross-Entropy (CBCE) on EfficientNet-B5 to handle DR class imbalance on small datasets.
+        \item \textit{Issues:} Still relies on a massive deep learning backbone to extract features from pixels.
+        \item \textit{What We Are Doing Differently:} We bypass the deep learning feature extraction completely. Classical DIP natively handles data scarcity and imbalance because the math (Frangi/Top-Hat) requires zero training data.
+    \end{itemize}
+
+    \item \textbf{Hussain et al. (2026) -- Lightweight YOLOv11 Framework:}
+    \begin{itemize}
+        \item \textit{Approach:} Adapted YOLOv11 for multi-class retinal triage using C2PSA attention.
+        \item \textit{Issues:} YOLO architectures sacrifice fine-grained spatial details, and the baseline studies they compared to suffered from data leakage.
+        \item \textit{What We Are Doing Differently:} Our topological graph approach natively preserves the exact spatial geometry of microscopic lesions without the resolution degradation inherent in YOLO downsampling grids.
+    \end{itemize}
+    
+    \item \textbf{Uprety et al. \& Shanthala et al. (2026) -- RetineXAI \& RetinoFusionNet (Transformers):}
+    \begin{itemize}
+        \item \textit{Approach:} Built massive dual-branch architectures (EfficientNet + Swin Transformer, over 400M parameters) or complex Prototype Learning Modules just to achieve explainability in DR grading.
+        \item \textit{Issues:} These models are computationally prohibitive ("Red AI") and rely on post-hoc heatmaps (like Grad-CAM++) to guess what the model learned.
+        \item \textit{What We Are Doing Differently:} "Green AI". Our GNN operates on mathematically extracted vessels and lesions. Interpretability is guaranteed by design (XAI), requiring a fraction of the parameters and compute.
+    \end{itemize}
+\end{enumerate}
+
+\vspace{0.2em}
+\noindent\rule{\textwidth}{0.4pt}
+\vspace{0.2em}
+
+\textbf{B. The 4-Phase Technical Pipeline}
+
+\begin{enumerate}[label=(\alph*), leftmargin=1.5em]
+    \item \textbf{Phase 1: Optical Physics \& Frequency-Domain Signal Conditioning:}
+    \begin{itemize}[label=--]
+        \item \textit{Green Channel Extraction:} Hemoglobin exhibits peak absorption in the green spectrum ($540\text{--}570\,\text{nm}$). Maximizes vessel/lesion contrast.
+        \item \textit{Homomorphic Filtering:} Decomposes the image into illumination and reflectance in log-frequency space: $\mathcal{F}\{\ln I\} = \mathcal{F}\{\ln L\} + \mathcal{F}\{\ln R\}$.
+        \item \textit{Customized CLAHE:} Operates on an $8 \times 8$ contextual grid with clip limit $\beta = 2.0$ to fix illumination and enhance microscopic details.
+    \end{itemize}
+
+    \item \textbf{Phase 2: Heterogeneous Extraction (Vessels + Lesions):}
+    \begin{itemize}[label=--]
+        \item \textit{Vascular Extraction:} Multiscale Frangi 2D Hessian Filtering evaluates second-order eigenvalues ($\lambda_1 \approx 0, \lambda_2 \ll 0$) across Gaussian scales to isolate curvilinear tubular ridges (veins). Adaptive hysteresis binarization produces a clean vessel mask $M(x,y)$.
+        \item \textit{Lesion Extraction:} Morphological Top-Hat Transform $I_{\text{tophat}} = I - (I \circ B)$ isolates small, bright/dark blob structures (microaneurysms, hemorrhages, hard exudates) which are critical for early-stage DR (Mild/Moderate).
+    \end{itemize}
+
+    \item \textbf{Phase 3: Topological Thinning \& Vasculometry:}
+    \begin{itemize}[label=--]
+        \item \textit{Zhang-Suen Parallel Thinning:} Reduces the vascular mask to a 1-pixel centerline skeleton $S(x,y)$.
+        \item \textit{Crossing Number ($C_n$) Parsing:} Computes $C_n = \frac{1}{2}\sum_{i=1}^8 |p_{i+1} - p_i|$ to identify bifurcations ($C_n \ge 3$) and endpoints ($C_n = 1$) to discretize the vascular tree.
+        \item \textit{Clinical Vasculometry:} Compute tortuosity ($\tau = L_{\text{curve}} / L_{\text{chord}}$), vessel density ($\text{VD} = (\sum M / A_{\text{FOV}}) \times 100\%$), and box-counting fractal dimension ($D_f = \lim_{\epsilon \to 0} \frac{\log N(\epsilon)}{\log(1/\epsilon)}$).
+    \end{itemize}
+
+    \item \textbf{Phase 4: Heterogeneous Graph Neural Network (GNN):}
+    \begin{itemize}[label=--]
+        \item \textit{Heterogeneous Graph Construction $G = (V, E)$:} 
+            \begin{itemize}
+                \item \textbf{Blue Nodes (Vessels):} Bifurcations and structural points.
+                \item \textbf{Red Nodes (Lesions):} Extracted microaneurysms/exudates.
+                \item \textbf{Edges:} Connect lesions to the nearest vessel nodes via Euclidean distance.
+            \end{itemize}
+        \item \textit{Graph Attention Network (GAT):} Analyzes topological decay via message passing: $\vec{h}_v^{(l+1)} = \sigma(\sum_{u} \alpha_{uv} \mathbf{W}\vec{h}_u^{(l)})$.
+        \item \textit{Diagnostic Output:} Predicts 5-stage ICDR DR severity (Class 0 to 4) with true clinical explainability.
+    \end{itemize}
+\end{enumerate}
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 6: Expected Outcomes \& Benchmarks
+% =========================================================================
+\subsection*{6. Expected Outcomes \& Benchmark Targets}
+
+\vspace{0.1em}
+\begin{tcolorbox}
+\begin{enumerate}[label=(\alph*), leftmargin=1.5em]
+    \item \textbf{Visual Deliverables:} Clean binary vessel masks, isolated lesion maps, heterogeneous graph overlays, and GNN attention heatmaps validating physiological disease markers.
+    \item \textbf{5-Stage DR Severity Grading Benchmarks:} Target multi-class diagnostic accuracy $\ge 88\%$, high Quadratic Weighted Kappa ($>0.85$), and Macro-F1 $\ge 0.85$ across the 5 ICDR classes (Healthy, Mild, Moderate, Severe, PDR). Our autonomous topological GNN directly bridges the gap left by collapsing monolithic CNNs.
+    \item \textbf{Computational Efficiency ("Green AI"):} By replacing deep feature extraction with mathematical DIP, we expect a training and inference pipeline requiring orders of magnitude fewer FLOPs than SOTA Vision Transformers (e.g., RetinoFusionNet) and CNNs (e.g., ResNet101).
+\end{enumerate}
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 7: Tools \& Resources
+% =========================================================================
+\subsection*{7. Tools \& Resources}
+
+\vspace{0.1em}
+\begin{tcolorbox}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Programming Language:} Python 3.11
+    \item \textbf{Digital Image Processing Libraries:} OpenCV (\texttt{cv2}), \texttt{scikit-image}, \texttt{numpy}
+    \item \textbf{Graph Modeling \& Machine Learning:} PyTorch Geometric (\texttt{torch\_geometric}), \texttt{networkx}
+    \item \textbf{Large-Scale Retinopathy Benchmarks (DDR, IDRiD, APTOS):} Datasets graded across the 5 standard ICDR Diabetic Retinopathy severity stages, featuring pixel-level lesion and vessel segmentation masks to validate our classical extraction phases.
+\end{itemize}
+\end{tcolorbox}
+
+\vspace{0.35em}
+
+% =========================================================================
+% Section 8: References
+% =========================================================================
+\subsection*{8. References}
+
+\vspace{-0.5em}
+\begin{thebibliography}{99}
+\bibitem{jin2022fives} K.~Jin \textit{et al.}, ``FIVES: A fundus image dataset for artificial intelligence based vessel segmentation,'' \textit{Nature Scientific Data}, 2022.
+\bibitem{phimphisan2024customized} S.~Phimphisan \textit{et al.}, ``A customized CNN architecture with CLAHE for multi-stage diabetic retinopathy classification,'' \textit{ETASR}, 2024.
+\bibitem{ishtiaq2023hybrid} U.~Ishtiaq \textit{et al.}, ``A hybrid technique for diabetic retinopathy detection based on ensemble-optimized CNN and texture features,'' \textit{MDPI Diagnostics}, 2023.
+\bibitem{shukla2024hybridfusionnet} A.~Shukla \textit{et al.}, ``HybridFusionNet: Deep learning for multi-stage diabetic retinopathy detection,'' \textit{MDPI Technologies}, 2024.
+\bibitem{lamti2026spatial} S.~Lamti \textit{et al.}, ``Spatial-AttVesNet: Compact U-Net with attention for retinal vascular image segmentation,'' \textit{IJIES}, 2026.
+\bibitem{zedadra2025graph} A.~Zedadra \textit{et al.}, ``Graph-aware multimodal deep learning for classification of diabetic retinopathy images,'' \textit{IEEE Access}, 2025.
+\bibitem{shi2026transfer} L.~Shi \textit{et al.}, ``A Multi-stage Transfer Learning Framework for Diabetic Retinopathy Grading on Small Data,'' \textit{IEEE}, 2026.
+\bibitem{hussain2026yolo} J.~Hussain \textit{et al.}, ``A Lightweight YOLOv11 Framework for Multi-Class Retinal Disease Classification,'' \textit{CMES}, 2026.
+\bibitem{uprety2026retinexai} D.~C.~Uprety \textit{et al.}, ``An Explainable AI-Based Predictive Modeling Framework for Early Detection of Diabetic Retinopathy,'' \textit{IJCISIM}, 2026.
+\bibitem{shanthala2026retinofusion} K.~V.~Shanthala \textit{et al.}, ``RetinoFusionNet: A Scalable and Interpretable Vision Transformer Framework for Diabetic Retinopathy Detection,'' \textit{ETASR}, 2026.
+\bibitem{frangi1998multiscale} A.~F.~Frangi \textit{et al.}, ``Multiscale vessel enhancement filtering,'' \textit{MICCAI}, 1998.
+\bibitem{zhang1984fast} T.~Y.~Zhang and C.~Y.~Suen, ``A fast parallel algorithm for thinning digital patterns,'' \textit{CACM}, 1984.
+\bibitem{velickovic2018graph} P.~Veli{\v{c}}kovi{\'{c}} \textit{et al.}, ``Graph attention networks,'' \textit{ICLR}, 2018.
+\end{thebibliography}
+
+\end{document}

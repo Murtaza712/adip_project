@@ -70,9 +70,6 @@ The 99.6% accuracy papers typically use a massive CNN to extract features from t
 *   **Our Compute:** 0 hours (Classical DIP math requires no training) + 5 minutes (GNN) = **5 minutes.**
 By completely eliminating the CNN and replacing it with computationally free Classical DIP, we are reducing the training compute time by **~98%**. 
 
-**The Billion Parameter Logic & Overfitting:**
-In medical AI, achieving 99.6% accuracy on a small dataset (~700 images) is almost always a result of **CNN Overfitting**. A modern CNN has hundreds of millions (or even billions) of parameters. When you feed a billion-parameter model only 700 images, it doesn't learn the disease—it literally memorizes the images. It memorizes the camera noise, the lens scratches, and the background lighting. 
-By stripping away the CNN and using a GNN (which only has a few thousand parameters), you make it mathematically impossible for the AI to memorize the pixels. The GNN is forced to learn the actual structural logic of the disease. Our pure-graph approach may yield a slightly lower, more realistic accuracy (e.g., 85%-92%), but it is biologically explainable, prevents pixel-level overfitting, and drastically cuts carbon emissions.
 
 ### Q: What is a Graph Neural Network (GNN), GCN, and GAT?
 *   **GNN (Graph Neural Network):** An AI that learns via "Message Passing." Nodes ask their neighbors for information and update themselves to understand the entire network's structure.
@@ -208,48 +205,203 @@ class RetinalGATClassifier(torch.nn.Module):
 
 ---
 
-## 📚 Literature Review & Core References
+## 📚 Literature Review (Paper Breakdowns)
+This section uses the CARS framework to analyze existing papers and identify gaps.
 
-### 1. Multimodal Patient-Centric Models vs. Pure Topological Models
-*   **IEEE Reference Paper 1:** [https://ieeexplore.ieee.org/abstract/document/10976726](https://ieeexplore.ieee.org/abstract/document/10976726)
-    *   **Context:** This paper proposes a multimodal model ("DRdiag") that uses a CNN to extract image features and a GNN to capture relationships between *patient clinical attributes* (like the duration of diabetes). 
+### 1. IEEE Reference Paper 1: "DRdiag" (Multimodal Patient-Centric Models)
+*   **Link:** [https://ieeexplore.ieee.org/abstract/document/10976726](https://ieeexplore.ieee.org/abstract/document/10976726)
+*   **[C] Problem / Context:** Diagnosing DR based *only* on images is difficult because it ignores crucial patient history (like how long they have had diabetes).
+*   **[A] Past Approaches:** Previous models relied purely on Convolutional Neural Networks (CNNs) looking at isolated images, completely ignoring the fact that patients with similar medical histories often develop similar disease severities.
+*   **[R] The Gap (Our Rebuttal):** While their idea to include patient history is good, they still rely on a massive, energy-hungry CNN (DenseNet121) to process the images. Furthermore, if a new clinic doesn't have a patient's historical records, their model breaks. 
+*   **[S] Proposed Solution (Their Methodology):** They proposed "DRdiag", a multimodal model:
+    1. **Branch 1 (Image):** Feed the image into a massive DenseNet121 CNN to extract a 1024-number abstract array.
+    2. **Branch 2 (Graph):** Build a *Patient Population Graph*. Nodes = Patients. Edges = Connect patients who have had diabetes for the same amount of time.
+    3. **Fusion:** Pass the graph through a GNN and fuse it with the CNN output to make a final diagnosis.
+*   **[Conclusion / Benchmarks]:** *(Note: Insert their final Accuracy/Precision/FLOPs here when reviewing)*. 
+    **How our project "bashes" this approach:** We replace their massive 121-layer DenseNet entirely with computationally free Digital Image Processing (Skeletonization), saving massive amounts of energy. Our graph maps the physical blood vessels, predicting DR based on actual biological neovascularization rather than abstract patient statistics.
+
+### 2. Paper 2: 1_CLAHE_CNN_2024.pdf
+*   **[C] Problem / Context:** 
+*   **[A] Past Approaches:** 
+*   **[R] The Gap (Our Rebuttal):** 
+*   **[S] Proposed Solution (Their Methodology):** 
+*   **[Conclusion / Benchmarks]:** 
+
+### 3. Paper 3: 2_Hybrid_Diagnostics_2023.pdf
+*   *(Add CARS breakdown here)*
+
+### 4. Paper 4: 3_HybridFusionNet_2024.pdf
+*   *(Add CARS breakdown here)*
+
+### 5. Paper 5: 4_SpatialAttVesNet_2024.pdf
+*   *(Add CARS breakdown here)*
+
+### 6. Paper 6: 5_FIVES_Nature_2022.pdf
+*   *(Add CARS breakdown here)*
+
+### 7. Paper 7: A Multi-stage Transfer Learning Framework for Diabetic Retinopathy Grading on Small Data
+*   **Link / Source:** murtaza/Microsoft Word - conference-template-a4-230220_CutForReal_v3.pdf
+*   **[C] Problem / Context:**
+    *   **The Clinical Need:** DR grading relies on fundus images, but manual diagnosis by ophthalmologists is time-consuming and subjective. Automated deep learning can speed this up.
+    *   **The Technical Bottleneck:** High-quality, accurately labeled medical datasets (like IDRiD) are often very small (only ~100-500 images). Deep learning models struggle to learn from such limited data.
+    *   **The Data Imbalance Problem:** Disease datasets are naturally imbalanced. In the IDRiD dataset, the most severe (and important) class, Proliferative DR (DR4), only accounts for 12% of the training data. This severe imbalance causes models to easily misclassify the most critical cases.
+*   **[A] Past Approaches:**
+    *   **Transfer Learning:** To solve the small data problem, researchers typically use transfer learning (pretraining a model on one single massive dataset, and fine-tuning it on the small target dataset).
+    *   **Handling Imbalance:** To solve class imbalance, methods like Category Attention Blocks (CAB) or complex end-to-end Class-Balanced Loss functions have been used.
+*   **[R] The Gap (Our Rebuttal / The "Bashing"):**
+    *   **Inefficient Transfer:** Existing transfer learning only transfers from *one* single large dataset to the small one. They fail to exploit the wealth of information spread across *multiple* medium and large DR datasets available globally.
+    *   **Fragile Imbalance Handling:** Previous attention modules (CAB) failed to solve the imbalance problem intuitively. Furthermore, directly applying class-balanced loss functions from end-to-end is highly unstable. It requires intense, complicated hyperparameter tuning (learning rate decay, warmups) and often ends up hurting the model's performance rather than helping it.
+*   **[S] Proposed Solution (Their Methodology):** They propose decoupling the training process into two distinct stages:
+    1.  **Multi-stage Transfer Learning (Stage 1):** Instead of one transfer, they chain them using EfficientNet-B5. They train the model sequentially on ImageNet $\rightarrow$ Eyepacs (Large) $\rightarrow$ DDR (Medium) $\rightarrow$ IDRiD (Small target) using standard Cross-Entropy loss.
+    2.  **Decoupled Classifier Training (Stage 2):** They freeze the feature extraction part of the network, randomly reinitialize the final fully connected (FC) layer, and retrain *only* this final FC layer for 5 epochs using a Class-Balanced Cross-Entropy (CBCE) loss.
+*   **[Conclusion / Benchmarks]:** This method avoids complex hyperparameter tuning while effectively mitigating the small dataset and class imbalance problems. It achieved an Accuracy of 0.7961 and a Quadratic Weighted Kappa of 0.8763 on the IDRiD dataset, outperforming several state-of-the-art methods (like LzyUNCC) while using a significantly lower input resolution (456x456 vs 896x896).
     
-    *   **The DRdiag Methodology (Pipeline Breakdown):**
-        1. **The Dataset:** Uses 2D Color Fundus Retinal Images alongside tabular clinical metadata (specifically, "how many years this patient has had diabetes"). Labels are 0 to 4 (ICDR scale).
-        2. **Image Preprocessing:** Images are resized to 224x224 pixels and augmented (flipped, rotated, blurred) to prevent memorization.
-        3. **Branch 1 - The CNN (Image Processing):** The image is fed into a massive CNN (DenseNet121). The CNN squashes the complex image down into a single array of 1024 abstract numbers (feature extractor) and makes an initial guess for the diagnosis.
-        4. **Branch 2 - Building the Graph (Patient Population):** They build a *Population Graph*. **Nodes** = Patients (filled with the 1024 CNN numbers + duration of diabetes). **Edges** = Connections between patients who have had diabetes for a similar amount of time.
-        5. **The GNN (Message Passing):** The GNN scans this patient social network. It nudges the data of confused patients to be closer to heavily connected neighbors with known severe DR, producing a second diagnosis guess.
-        6. **Adaptive Fusion (Final Diagnosis):** The AI passes both the CNN guess (image-based) and the GNN guess (history-based) into a fusion equation. A sliding scale (alpha) blends them to output the final classification.
+    | Method | Accuracy | Kappa |
+    | :--- | :--- | :--- |
+    | Mammoth [19] rank3 | 0.5437 | - |
+    | VRT [19] rank2 | 0.5922 | - |
+    | LzyUNCC [19] rank1 | 0.7476 | - |
+    | CF-DRNet [20] | 0.6020 | - |
+    | LA-NSVM [21] | 0.6324 | - |
+    | DR\|GRADUATE [22] | - | 0.84 |
+    | **Ours (Multi-stage + CBCE)** | **0.7961** | **0.8763** |
 
-    *   **Our Counter-Argument / Gap in Literature:** While their model improves prediction by adding patient history, it still relies on a massive, energy-hungry CNN for the image processing portion. Our "Green AI" approach completely eliminates the CNN. Instead of using the GNN to model *patient attributes*, we use classical DIP to construct a physical graph of the *retinal blood vessels* themselves, and use the GNN to classify the actual biological structure. 
+    **How our project relates/bashes this approach:** While their use of CBCE loss and transfer learning addresses data scarcity, they still rely on a massive 456x456 image fed into an EfficientNet-B5. Our proposed pipeline replaces Stage 1 feature extraction entirely with pure classical math (Frangi/Zhang-Suen), creating an exponentially lighter "Green AI" approach that doesn't need sequential pre-training on 3 massive datasets to learn structural features.
+*   **[Formulas Used]:**
+    *   Standard Cross-Entropy (CE) Loss (Stage 1): $CEloss(p, y) = -\log \left( \frac{\exp(p_y)}{\sum_{j=0}^{C-1} \exp(p_j)} \right)$
+    *   Class-Balanced Cross-Entropy (CBCE) Loss (Stage 2): $CBCEloss(p, y) = -\left( \frac{1 - \beta}{1 - \beta^{n_y}} \right) \log \left( \frac{\exp(p_y)}{\sum_{j=0}^{C-1} \exp(p_j)} \right)$
+
+### 8. Paper 8: A Lightweight YOLOv11 Framework for Multi-Class Retinal Disease Classification
+*   **Link / Source:** murtaza/cmes.2026.081617.pdf
+*   **[Datasets Used]:** RFMiD, RFMiD2.0, DR-FID.
+*   **[C] Problem / Context:**
+    *   **The Need:** Early detection of eye diseases (DR, Media Haze, Optic Disc Cupping, Glaucoma) is crucial but manual diagnosis is constrained by specialist availability and high costs.
+    *   **The Technical Bottleneck:** Multi-class classification poses huge challenges for DL models due to severe class imbalance and dataset diversity.
+    *   **Resource Constraints:** Heavy DL models (ResNets, Transformers) require massive computational resources and struggle with generalization, limiting their deployment in real-world, edge-device clinics.
+*   **[A] Past Approaches:**
+    *   Deep learning using computationally heavy CNNs (ResNets, VGG) or Transformers for feature extraction.
+    *   Multimodal fusion combining fundus images with OCT/EHR to address single-modality limits.
+    *   Previous YOLO versions (YOLOv8 to YOLOv10, GhostYOLO) aimed at real-time detection but often sacrificed fine-grained spatial details required for microscopic pathologies like microaneurysms.
+*   **[R] The Gap (Our Rebuttal / The "Bashing"):**
+    *   **Over-engineered Architectures:** Existing heavy CNNs/Transformers are too resource-intensive.
+    *   **Loss of Detail in Lightweight Models:** While extreme compression (like GhostYOLO) achieves speed, it destroys the high-fidelity spatial details needed for ophthalmology.
+    *   **Data Leakage in Baselines:** Previous baseline studies (like Ejaz et al.) artificially inflated their accuracies by applying data augmentation *before* splitting their train/test sets, causing data leakage.
+*   **[S] Proposed Solution (Their Methodology):** They propose a lightweight, single-stage YOLOv11 framework tailored for multi-class retinal triage (DR, MH, ODC, Normal).
+    1.  **Pathology Isolation & Curation:** A strict filtering algorithm isolates single-pathology cases to prevent spatial feature confusion, followed by targeted resampling (augmentations like orthogonal rotations) exclusively on the training set to achieve a 1:1 class balance.
+    2.  **YOLOv11 Adaptation:** They bypassed YOLO's standard bounding-box regression, using its Cross-Stage Partial (CSP) backbone solely as a feature extractor.
+    3.  **Advanced Attention:** They used C3k2 modules for multi-scale feature extraction without degradation, and a C2PSA (Cross-Stage Partial Self-Attention) module to act as a biological filter, suppressing healthy tissue noise and upweighting sparse pathological biomarkers.
+*   **[Conclusion / Benchmarks]:**
+    The model required only 1.53M parameters and 3.2 GFLOPs, resulting in a tiny 3.2 MB weight file with an inference latency of 16.3 ms on a standard CPU.
     
-    *   **Key Defenses for Our Proposal:**
-        1. **Eliminating the CNN:** Their model uses a massive 121-layer CNN (DenseNet) to extract a 1024-number abstract array from the image. We replace that massive energy-burning model entirely with pure, elegant, classical Digital Image Processing (Skeletonization).
-        2. **No Patient Data Required:** Their model relies on knowing the patient's medical history (how long they've had diabetes). If a new patient walks into a clinic and doesn't know their history, the model breaks. Our model *only* needs the image of the eye.
-        3. **True Explainability:** When their model predicts DR, it says, "I predict DR because the CNN saw some abstract pixels, and this patient's history is similar to Sarah's history." When our model predicts DR, it says, "I predict DR because I physically traced the veins, and the topology directly shows abnormal neovascularization and a tortuosity increase of 15%."
+    | Author/Method | Dataset | Classes | Accuracy | Precision | Recall | F1-Score |
+    | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+    | Ejaz et al. (Baseline DL) | RFMiD(2.0) | 4 | 95.03% | 85.33% | 79.30% | 79.86% |
+    | Elsayed & Rushdi (GR-CNN) | RFMiD | 28 | - | 67.66% | 77.36% | 77.16% |
+    | **Ours (YOLOv11)** | **RFMiD(2.0)** | **4** | **94.78%** | **79.61%** | **83.61%** | **81.14%** |
 
-### 2. Clinical Grounding: The ICDR Scale and Graph Features
+    *Note: The YOLOv11 framework achieved higher Recall and F1-Score than the baseline without suffering from the baseline's data leakage flaw.*
+
+    **How our project relates/bashes this approach:** This paper successfully proves that lightweight, targeted feature extraction (C2PSA) outperforms heavy, brute-force CNNs (ResNet50). Our project takes this "Green AI" philosophy to its absolute logical conclusion: instead of using YOLOv11's neural network backbone to extract spatial features, we use purely mathematical, zero-parameter Classical DIP (Frangi/Top-hat).
+*   **[Formulas Used]:**
+    *   **Data Filtering Indicator:** $I(i) = I\{x_i = 1\} \cdot \prod_{j=2}^n I\{y_{ij} = 0\}$
+    *   **Training Objective:** $\min_W \mathcal{L}(f_W(x), y)$
+
+### 9. Paper 9: An Explainable AI-Based Predictive Modeling Framework for Early Detection of Diabetic Retinopathy
+*   **Link / Source:** murtaza/82(3980).pdf
+*   **[Datasets Used]:** EyePACS, APTOS-2019, Messidor-2, IDRiD, and an in-house dataset (AIIMS-DR). Total corpus: 88,702 images. External validation: DRIVE-EXT, STARE-EXT.
+*   **[C] Problem / Context:**
+    *   **The Clinical Need:** DR is the leading preventable cause of blindness, but early stages are asymptomatic, causing diagnostic delays in LMICs.
+    *   **The Technical Bottleneck:** Deep learning models are "black boxes." Clinicians and regulatory bodies (FDA, EMA) distrust them because they cannot mechanistically validate what the AI is looking at.
+*   **[A] Past Approaches:**
+    *   Pre-trained CNN backbones.
+    *   Using single XAI methods (like basic Grad-CAM) in isolation without verifying if the AI's "attention" actually matches expert-annotated lesion maps.
+    *   Most models target binary (sick vs healthy) or 3-class grading instead of the clinical 5-class ICDR standard.
+*   **[R] The Gap (Our Rebuttal / The "Bashing"):**
+    *   **Unverified Explanations:** Existing XAI studies don't prove that human-AI collaboration actually works in practice.
+    *   **Fragmented Pipelines:** The lack of a unified preprocessing, model, and explanation pipeline prevents reproducibility and clinical validation.
+*   **[S] Proposed Solution (Their Methodology):** "RetineXAI" End-to-end framework.
+    1.  **5-Stage Preprocessing:** Includes Image Quality Assessment filtering, Green Channel Extraction (since hemoglobin absorbs maximally at 540nm), CLAHE, optic-disc-centered normalization, and circular cropping.
+    2.  **Lesion-Aware Augmentation:** Uses a StyleGAN3 model to synthetically oversample minority grades based on actual lesions.
+    3.  **Dual-Branch Hybrid Network:** 
+        *   Branch A: EfficientNetV2-L (CNN) to capture local texture and lesion morphology.
+        *   Branch B: Swin Transformer-Large to capture long-range spatial dependencies (vessel topology changes).
+        *   Fused using Multi-Head Cross-Attention (MHCA).
+    4.  **Tri-Modal Explainability:** Combines Grad-CAM++ (pixel-level heatmaps), SHAP (tabular clinical covariate attribution), and LIME (superpixel segments).
+*   **[Conclusion / Benchmarks]:**
+    The model achieved state-of-the-art results across 5 classes, but the major breakthrough was the clinical user study: it proved that giving ophthalmologists the AI's explanation (XAI-augmented output) improved their grading accuracy by 9.6% and cut their grading time in half (from 6.3 mins to 3.1 mins).
+    
+    | Model | Accuracy | AUC-ROC | Sensitivity | Specificity | F1-Score |
+    | :--- | :--- | :--- | :--- | :--- | :--- |
+    | ResNet-50 (CNN) | 88.34% | 0.9421 | 87.61% | 93.18% | 0.8790 |
+    | EfficientNetV2-L | 93.27% | 0.9757 | 92.89% | 95.76% | 0.9360 |
+    | Swin Transformer-L | 92.58% | 0.9712 | 92.14% | 95.32% | 0.9274 |
+    | **RetineXAI (Proposed)** | **96.14%** | **0.9871** | **95.82%** | **97.43%** | **0.9601** |
+
+    **How our project relates/bashes this approach:** This paper highlights that *Explainability* (XAI) is the most critical factor for clinical deployment. While RetineXAI uses a massive 418.3 Million parameter dual-branch beast (EfficientNet + Swin Transformer) and computationally heavy post-hoc explainers like SHAP and Grad-CAM++ to figure out what the black box learned, our project achieves explainability *by design*. Because we explicitly extract the biological graph (vessels and bifurcations) using classical DIP *first*, our GNN is inherently interpretable without needing 400 million parameters or post-hoc heatmap hacks.
+*   **[Formulas / Logic Used]:**
+    *   **Loss Function:** Combined class-weighted focal loss with a differentiable ordinal regression auxiliary loss (penalizing non-adjacent misclassifications more heavily, e.g., guessing Grade 0 when it's Grade 4).
+    *   **Uncertainty Quantification:** Monte Carlo Dropout ($T = 30$ forward passes) to yield calibrated confidence intervals.
+
+### 10. Paper 10: RetinoFusionNet: A Scalable and Interpretable Vision Transformer Framework for Diabetic Retinopathy Detection
+*   **Link / Source:** murtaza/ETASR_15311.pdf
+*   **[Datasets Used]:** EyePACS, APTOS 2019, Messidor-2.
+*   **[C] Problem / Context:**
+    *   **The Clinical Need:** Automated DR screening needs accuracy, efficiency, and interpretability.
+    *   **The Technical Bottleneck:** CNNs lack the capacity to integrate global structural information due to limited receptive fields. Vision Transformers (ViTs) can model these global dependencies but demand extensive computational resources and lack anatomical interpretability.
+*   **[A] Past Approaches:**
+    *   Heavy CNNs (ResNet, DenseNet) for lesion-level classification.
+    *   Standard ViTs for global contextual modeling.
+    *   Prototype-based learning (e.g., ProtoPNet) which learns visual class exemplars but has remained restricted to older CNN backbones.
+*   **[R] The Gap (Our Rebuttal / The "Bashing"):**
+    *   **Interpretability vs. Performance:** High-performing models lack transparency, while interpretable frameworks underperform.
+    *   **Scalability:** Current Transformer-based models are computationally prohibitive for large-scale real-time deployment.
+    *   **Cross-dataset Generalization:** Models fail to maintain robustness across datasets from different devices.
+*   **[S] Proposed Solution (Their Methodology):** "RetinoFusionNet" - an end-to-end framework combining ViTs with prototype learning.
+    1.  **Multi-Scale Patch Embedding:** Extracts patches at multiple resolutions ($P_s \in \{16, 32, 64\}$) from high-res images to capture both fine-grained lesions and large-scale structures.
+    2.  **Cross-Scale Self-Attention:** Computes interactions between tokens across all scales using scale-aware attention weights.
+    3.  **Transformer Backbone:** 12 Multi-Head Self-Attention layers process the fused features.
+    4.  **Prototype Learning Module:** Associates predictions with learned disease-specific prototypes (visual anchors), making the decision interpretable. 
+    5.  **Distributed Training:** Synchronized prototype updates across multiple GPUs to reduce training time by 65%.
+*   **[Conclusion / Benchmarks]:**
+    RetinoFusionNet outperformed ViT and ProtoPNet, showing extreme robustness to cross-dataset domain shifts (only dropping 4.1–4.5% compared to 8.3–12.1% for others). It runs efficiently at 14.6 GFLOPs with a 78 ms inference time.
+    
+    | Method | Accuracy | Sensitivity | Specificity | F1-Score | Kappa |
+    | :--- | :--- | :--- | :--- | :--- | :--- |
+    | ResNet-101 | 89.4% | 0.856 | 0.923 | 0.847 | 0.831 |
+    | ViT | 92.3% | 0.887 | 0.943 | 0.885 | 0.869 |
+    | **RetinoFusionNet** | **95.8%** | **0.934** | **0.972** | **0.936** | **0.912** |
+
+    **How our project relates/bashes this approach:** This paper highlights that standard Vision Transformers are too heavy and "black-box" for medicine, forcing the authors to invent a complex "Prototype Learning Module" just to prove to doctors what the ViT is looking at. Instead of adding a complex prototype module to a massive transformer to regain interpretability, our approach builds interpretability natively into the data structure by using classical DIP graphs.
+*   **[Formulas / Logic Used]:**
+    *   **Patch Count per Scale:** $N_s = \lfloor \frac{H}{P_s} \rfloor \times \lfloor \frac{W}{P_s} \rfloor$
+    *   **Scale-Aware Attention Weight:** $\alpha_s = \text{softmax} \left( w_s \cdot \frac{1}{N_s} \sum_{i=1}^{N_s} x_{s,i} \right)$
+    *   **Prototype Separation Loss:** $\sum_{c=1}^C \sum_{k \neq k'} \max \left( 0, \delta - \left| g_{c,k} - g_{c,k'} \right| \right)$ to ensure diversity among learned visual anchors.
+
+---
+
+## 🎯 Our Project Defense & Market Gap
+
+### 1. Clinical Grounding: The ICDR Scale
 *   **Context:** The International Clinical Diabetic Retinopathy (ICDR) scale defines disease severity (Classes 0 to 4) based on observable physical manifestations on the retina. 
 *   **Relevance to our GNN:** The symptoms defined in the ICDR scale directly validate our graph extraction methodology.
     *   *Level 3 (Severe DR) lists "Venous beading"* -> This translates directly to sudden, abnormal variations in our **Thickness (Caliber)** edge feature.
     *   *Level 4 (Proliferative DR) lists "Neovascularization"* (abnormal growth of new blood vessels) -> This translates directly into a massive shift in **Graph Topology** (a sudden explosion of new Nodes and highly tortuous Edges).
 *   **Conclusion:** By explicitly coding our DIP pipeline to measure thickness (caliber) and topology, we are perfectly aligning the GNN's input features with the exact clinical metrics doctors use in the ICDR scale.
 
-### 3. Contemporary Approaches (2023-2024) and The "Green AI" Gap
+### 2. Contemporary Approaches & The "Green AI" Gap
 Right now, the absolute cutting edge of DR classification has moved past standard CNNs. 
 *   **The Trend:** Researchers use a CNN to find tiny local details (like microaneurysms), and then they pass it to a Vision Transformer (like Meta's DINOv2 or Swin Transformer) because Transformers are incredibly good at looking at the "global context" of the whole eye at once.
-*   **Ordinal Regression:** Instead of treating Classes 0, 1, 2, 3, and 4 as completely separate buckets, modern AI treats them as a timeline (Ordinal Regression). The AI is penalized more heavily if it guesses Class 0 when the real answer is Class 4, compared to if it guessed Class 3.
+*   **Ordinal Regression:** Instead of treating Classes 0, 1, 2, 3, and 4 as completely separate buckets, modern AI treats them as a timeline. The AI is penalized more heavily if it guesses Class 0 when the real answer is Class 4, compared to if it guessed Class 3.
 
 **Topological Graph Extraction (Our Idea is Validated):**
-Researchers *are* currently using GNNs to analyze the physical vascular tree of the eye! Just like our plan, they extract the veins, skeletonize them, and define Nodes as bifurcations (where veins split) and Edges as the connecting veins. They use Graph Attention Networks (GATs) to analyze the thickness and curvature, mostly for Artery/Vein (A/V) Classification.
+Researchers *are* currently using GNNs to analyze the physical vascular tree of the eye! Just like our plan, they extract the veins, skeletonize them, and define Nodes as bifurcations and Edges as the connecting veins.
 
 **🎯 How Our Project is Different (The U-Net Gap):**
 If researchers are already doing topological graphs, how is our project original? 
 *   **Their Pipeline:** Heavy Deep Learning (U-Net for segmentation) $\rightarrow$ Graph $\rightarrow$ Heavy Deep Learning (GNN).
 *   **Our Pipeline:** Pure Classical Math (Frangi/Zhang-Suen) $\rightarrow$ Graph $\rightarrow$ Lightweight Deep Learning (GNN).
 
-In almost every single state-of-the-art paper, researchers use a massive deep-learning CNN (called a U-Net) to do the initial extraction of the blood vessels from the image, and *then* they convert it to a graph. Our approach is radically different because we are bypassing the initial deep-learning crutch. By using pure Digital Image Processing to extract the graph natively, our pipeline can run on a standard laptop with zero GPU, whereas their pipelines require massive servers just to extract the initial veins. We are building an ultra-lightweight, eco-friendly version of the bleeding-edge research in ophthalmology.
+In almost every single state-of-the-art paper, researchers use a massive deep-learning CNN (called a U-Net) to do the initial extraction of the blood vessels from the image, and *then* they convert it to a graph. Our approach is radically different because we are bypassing the initial deep-learning crutch. By using pure Digital Image Processing to extract the graph natively, our pipeline can run on a standard laptop with zero GPU. We are building an ultra-lightweight, eco-friendly version of the bleeding-edge research in ophthalmology.
 
 ---
 
