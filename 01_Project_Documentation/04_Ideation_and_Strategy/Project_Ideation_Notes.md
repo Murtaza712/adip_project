@@ -205,8 +205,17 @@ class RetinalGATClassifier(torch.nn.Module):
 
 ---
 
-## 📚 Literature Review (Paper Breakdowns)
-This section uses the CARS framework to analyze existing papers and identify gaps.
+---
+
+## 📚 Systematic Literature Analysis (The CARS Framework & Gap Verification)
+
+To ground our project in current, active peer-reviewed research (2022--2026) and defend our methodology against Dr. Imran Naseem's critiques, we analyze each core paper using the **CARS (Creating A Research Space) Model**:
+1. **Context & Approach Used** (Establishing the Territory)
+2. **Methodology Pipeline Breakdown** (How the Authors Implemented It)
+3. **Counter-Argument & Literature Gap** (Establishing the Niche: Why Their Model Has Flaws)
+4. **Key Defenses for Our Proposal** (Occupying the Niche: How Our Pipeline Solves It)
+
+---
 
 ### 1. IEEE Reference Paper 1: "DRdiag" (Multimodal Patient-Centric Models)
 *   **Link:** [https://ieeexplore.ieee.org/abstract/document/10976726](https://ieeexplore.ieee.org/abstract/document/10976726)
@@ -220,24 +229,132 @@ This section uses the CARS framework to analyze existing papers and identify gap
 *   **[Conclusion / Benchmarks]:** *(Note: Insert their final Accuracy/Precision/FLOPs here when reviewing)*. 
     **How our project "bashes" this approach:** We replace their massive 121-layer DenseNet entirely with computationally free Digital Image Processing (Skeletonization), saving massive amounts of energy. Our graph maps the physical blood vessels, predicting DR based on actual biological neovascularization rather than abstract patient statistics.
 
-### 2. Paper 2: 1_CLAHE_CNN_2024.pdf
-*   **[C] Problem / Context:** 
-*   **[A] Past Approaches:** 
-*   **[R] The Gap (Our Rebuttal):** 
-*   **[S] Proposed Solution (Their Methodology):** 
-*   **[Conclusion / Benchmarks]:** 
+---
 
-### 3. Paper 3: 2_Hybrid_Diagnostics_2023.pdf
-*   *(Add CARS breakdown here)*
+### 2. The FIVES Benchmark Dataset: Gold Standard Ground Truth (Nature 2022)
+*   **Nature Reference Paper:** [https://www.nature.com/articles/s41597-022-01564-3](https://www.nature.com/articles/s41597-022-01564-3)
+    *   **Citation:** K. Jin, X. Huang, J. Zhou, Y. Li, Y. Yan, Y. Sun, Q. Zhang, Y. Wang, and J. Ye, *"FIVES: A Fundus Image Dataset for Artificial Intelligence based Vessel Segmentation"*, *Nature Scientific Data*, Vol. 9, Art. 475, August 2022. DOI: `10.1038/s41597-022-01564-3`.
+    *   **Vault Copy:** `research papers/Jin et al. (Nature 2022) - FIVES Dataset for AI-based Retinal Vessel Segmentation.pdf`
+    
+    *   **Context:** Proves the legitimacy and modern relevance of our dataset. Published in *Nature Portfolio*, FIVES was specifically constructed because existing legacy datasets (DRIVE with 40 images, STARE with 20 images) were too small, leading to catastrophic deep learning overfitting.
+    
+    *   **The FIVES Methodology (Pipeline Breakdown):**
+        1. **Data Acquisition:** 800 high-resolution color fundus photographs ($2048 \times 2048$) collected from 573 Asian patients using Topcon TRC-NW8 cameras with dilated pupils ($>7\,\text{mm}$) at a 50° field of view.
+        2. **Standardized Stratified Split:** Pre-divided into 600 training scans and 200 testing scans.
+        3. **Balanced Multi-Disease Cohort:** Exactly 200 Normal ($N$), 200 Diabetic Retinopathy ($D$), 200 Glaucoma ($G$), and 200 AMD ($A$) scans.
+        4. **Crowdsourced Expert Ground Truth:** 24 junior medical annotators + 3 senior ophthalmologists invested $>3,000$ hours. Annotations were combined using a strict **logical AND (intersection consensus)** to completely eliminate false-positive vessel pixels. Inter-annotator agreement achieved 0.9241 to 0.9608 Dice.
+        5. **Tri-Factor Image Quality Grading (`Quality Assessment.xlsx`):** Every scan algorithmically scored and clinically verified for Illumination & Color distortion (IC: 78.0% good), Blur (83.5% good), and Low Contrast (LC: 95.5% good).
+    
+    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
+        1. *The Segmentation Monoculture:* Every paper published on FIVES since 2022 treats it *strictly* as a vessel segmentation benchmark for heavy U-Net variants. **Zero published studies have utilized the multi-disease clinical labels ($N, D, G, A$) to evaluate disease classification via vasculometric feature extraction.**
+        2. *The Automated AI Ceiling:* The FIVES authors demonstrated that automated deep learning vessel segmentation algorithms plateaued at a Dice score of only **$\sim 0.82$** (missing ~18% of microcapillaries).
+    
+    *   **Key Defenses for Our Proposal (CARS Solution):**
+        1. **First End-to-End Vasculometry Study on FIVES:** We are the first team to connect FIVES vessel segmentation directly to multi-disease diagnostic classification.
+        2. **Matching Deep Learning on CPU:** Our classical DIP pipeline (Frangi + Top-Hat) targets **0.82 to 0.86 Dice**, matching automated deep learning on FIVES deterministically on CPU without needing GPU training clusters.
+        3. **Glaucoma Illumination Justification:** Our data audit revealed that Glaucoma scans have only 50.0% to 54.7% acceptable illumination due to cataract lens opacity. This justifies our Phase 1 homomorphic filter, which normalizes illumination before the graph is constructed.
 
-### 4. Paper 4: 3_HybridFusionNet_2024.pdf
-*   *(Add CARS breakdown here)*
+---
 
-### 5. Paper 5: 4_SpatialAttVesNet_2024.pdf
-*   *(Add CARS breakdown here)*
+### 3. Proof of CLAHE Preprocessing Impact (ETASR, Dec 2024)
+*   **ETASR Reference Paper:** [https://doi.org/10.48084/etasr.8932](https://doi.org/10.48084/etasr.8932)
+    *   **Citation:** S. Phimphisan and N. Sriwiboon, *"A Customized CNN Architecture with CLAHE for Multi-Stage Diabetic Retinopathy Classification"*, *Engineering, Technology & Applied Science Research*, Vol. 14, No. 6, pp. 18258--18263, Dec 2024.
+    *   **Vault Copy:** `research papers/Phimphisan & Sriwiboon (ETASR 2024) - Customized CNN with CLAHE for Multi-Stage Diabetic Retinopathy.pdf`
+    
+    *   **Context:** Provides definitive, peer-reviewed proof (published Dec 2024) that classical digital image processing enhancement (specifically customized CLAHE) directly outperforms raw deep learning.
+    
+    *   **The ETASR Methodology (Pipeline Breakdown):**
+        1. **Dataset:** Combined APTOS 2019 + DDR ($16,170$ fundus images across 5 ICDR severity stages).
+        2. **Customized CLAHE Protocol:** Converted RGB to grayscale, applied an $8 \times 8$ contextual tile grid with a clip limit $\beta = 2.0$, and used bilinear CDF interpolation across adjacent tiles to eliminate checkerboard boundary seams.
+        3. **CNN Architecture:** A lightweight 3-convolutional layer CNN (32, 64, 128 filters with $3 \times 3$ kernels and 'same' zero-padding to prevent peripheral vascular loss), totaling 1,740,645 parameters.
+        4. **Ablation Results:** Custom CNN alone: **97.69% accuracy** $\rightarrow$ Custom CNN + CLAHE: **99.69% accuracy** (+2.00% gain, an 86% diagnostic error reduction).
+    
+    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
+        While this paper achieves 99.69% accuracy, it remains a **black-box pixel classifier**:
+        1. It skips anatomical vessel segmentation entirely.
+        2. It cannot provide a clinician with physical biomarkers ($\tau, \text{VD}$).
+        3. It only classifies Diabetic Retinopathy, ignoring Glaucoma and AMD.
+    
+    *   **Key Defenses for Our Proposal (CARS Solution):**
+        1. **Adopt Their Proven Parameter Set:** We adopt their empirically validated CLAHE parameters ($8 \times 8$ grid, $\beta = 2.0$) for our Phase 1 optical restoration.
+        2. **Replace the Black-Box CNN:** Instead of feeding enhanced pixels into a black-box CNN, we use classical DIP to extract the genuine microvascular tree and construct an anatomical graph.
 
-### 6. Paper 6: 5_FIVES_Nature_2022.pdf
-*   *(Add CARS breakdown here)*
+---
+
+### 4. Proof That Structural Features Beat Pure CNNs (Diagnostics, May 2023)
+*   **MDPI Diagnostics Reference Paper:** [https://doi.org/10.3390/diagnostics13101816](https://doi.org/10.3390/diagnostics13101816)
+    *   **Citation:** U. Ishtiaq, E. R. M. F. Abdullah, and Z. Ishtiaque, *"A Hybrid Technique for Diabetic Retinopathy Detection Based on Ensemble-Optimized CNN and Texture Features"*, *MDPI Diagnostics*, Vol. 13, No. 10, Art. 1816, May 2023.
+    *   **Vault Copy:** `research papers/Ishtiaq et al. (Diagnostics 2023) - Hybrid Technique for DR Detection Based on CNN and Texture Features.pdf`
+    
+    *   **Context:** Proves that standard off-the-shelf deep CNNs hit an accuracy ceiling on large, noisy fundus datasets and validates that extracting explicit structural features produces superior diagnostic accuracy.
+    
+    *   **The Methodology (Pipeline Breakdown):**
+        1. **Dataset:** Kaggle EyePACS ($35,126$ images resized to $512 \times 512$, augmented and balanced to $15,000$ images across 5 DR stages).
+        2. **DIP Preprocessing:** Median filtering ($3 \times 3$) for sensor noise removal + Unsharp Masking filter for edge enhancement.
+        3. **Multi-Stream Feature Extraction:**
+           - *Classical DIP Stream:* 59-dimensional Local Binary Patterns (LBP) texture vector.
+           - *Deep Learning Streams:* GraphNet124 (4,096-D) + ResNet-50 (2,048-D).
+        4. **Feature Selection & Optimization:** Shannon Entropy feature selection followed by bio-inspired optimization (Binary Dragonfly Algorithm + Sine Cosine Algorithm).
+        5. **Classification:** Tested across 10 ML classifiers. Quadratic SVM achieved **98.85% multi-stage accuracy** (10-fold cross-validation), crushing standalone CNNs (which capped at 82%--86%).
+    
+    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
+        1. *Abstract Textures vs. Real Anatomy:* LBP computes statistical pixel transitions ($0 \to 1$ and $1 \to 0$ bit patterns). A doctor cannot interpret what a "59-dimensional LBP vector" means clinically.
+        2. *Still Relies on CNN Feature Extraction:* They still had to train a 4096-D CNN to get image features.
+    
+    *   **Key Defenses for Our Proposal (CARS Solution):**
+        1. **Genuine Vasculometry:** We replace abstract LBP texture histograms with real anatomical blood vessel metrics (Arc-Chord Tortuosity $\tau$, Vessel Area Density $\text{VD}$, Fractal Dimension $D_f$) that directly correspond to medical pathology.
+        2. **Eliminate CNN Feature Extraction:** Our DIP pipeline extracts the graph directly from the skeleton, eliminating the need for ResNet feature extraction.
+
+---
+
+### 5. Proof of Multi-Stage Architecture & Failure of Monolithic CNNs (Technologies, Dec 2024)
+*   **MDPI Technologies Reference Paper:** [https://doi.org/10.3390/technologies12120256](https://doi.org/10.3390/technologies12120256)
+    *   **Citation:** A. Shukla, S. Tiwari, and A. Jain, *"HybridFusionNet: Deep Learning for Multi-Stage Diabetic Retinopathy Detection"*, *MDPI Technologies*, Vol. 12, No. 12, Art. 256, Dec 2024.
+    *   **Vault Copy:** `research papers/Shukla et al. (Technologies 2024) - HybridFusionNet Deep Learning for Multi-Stage DR Detection.pdf`
+    
+    *   **Context:** Provides definitive empirical proof (Dec 2024) that off-the-shelf deep CNNs collapse when asked to distinguish between multiple disease stages.
+    
+    *   **The Methodology (Pipeline Breakdown):**
+        1. **Dataset:** APTOS 2019 ($3,662$ images) balanced via SMOTE and data augmentation.
+        2. **Preprocessing:** Grayscale conversion and Gaussian spatial filtering ($\sigma = 1.5$).
+        3. **Dual-Branch Architecture:**
+           - *Local Branch:* Self-Attention Network (SAN) to model local lesion features.
+           - *Global Branch:* Vision Transformer (ViT) with patch embedding to model global retinal context.
+        4. **Dual Output Heads:** Binary classification head ($B_{cl}$) and Multi-class classification head ($M_{cl}$).
+        5. **Empirical Results:** While HybridFusionNet achieved 91% multi-class accuracy, standard CNNs failed: **ResNet achieved only 74% multi-class accuracy, AlexNet got 79%, and VGG16 got 78%**.
+    
+    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
+        1. *Heavy Transformer Compute:* Vision Transformers require dividing images into patches and running quadratic self-attention ($O(N^2)$), requiring substantial GPU memory.
+        2. *Black-Box Latent Vectors:* ViT patch tokens do not correlate with physical clinical indices like vessel tortuosity.
+    
+    *   **Key Defenses for Our Proposal (CARS Solution):**
+        1. **Green-AI Solution to Multi-Class Collapse:** We solve the multi-stage accuracy collapse not by adding heavier transformers, but by distilling 4.2 million pixels into a compact 500-node anatomical graph.
+        2. **Sub-3-Minute Training:** Our GNN trains in $<3$ minutes on CPU, whereas ViTs require hours on GPUs.
+
+---
+
+### 6. Proof of Deep Learning Vessel Segmentation Limits (IJIES, Feb 2026 / Dec 2025)
+*   **IJIES Reference Paper:** [https://doi.org/10.22266/ijies2026.0228.13](https://doi.org/10.22266/ijies2026.0228.13)
+    *   **Citation:** S. Lamti, K. Himri, R. Sekhsoukh, and N. Kerzazi, *"Spatial-AttVesNet: Compact U-Net with Attention for Retinal Vascular Image Segmentation"*, *International Journal of Intelligent Engineering and Systems*, Vol. 19, No. 2, pp. 195--214, Feb 2026.
+    *   **Vault Copy:** `research papers/Lamti et al. (IJIES 2026) - Spatial-AttVesNet Compact Attention U-Net for Retinal Vessel Segmentation.pdf`
+    
+    *   **Context:** Proves the difficulty of microvascular extraction across multiple clinical benchmarks and demonstrates the performance limits of automated deep learning segmentation models.
+    
+    *   **The Methodology (Pipeline Breakdown):**
+        1. **Datasets:** DRIVE (40 images), STARE (20 images), CHASE\_DB1 (28 images), HRF (45 images), and MDRID 2025 (500 clinical images).
+        2. **Artifact Simulation:** Photometric gamma correction ($0.8\text{--}1.2$), intensity shift ($-50\text{ to }+50$), and Gaussian noise ($\sigma = 5\text{--}30$) to simulate camera variations.
+        3. **Architecture:** A 4-stage U-Net encoder-decoder embedding spatial attention gates in the skip connections ($\alpha = \sigma(\psi(\phi_x(x) + \phi_g(g)))$) to suppress background noise.
+        4. **Benchmark Results:** DRIVE: **0.8206 Dice** (baseline U-Net: 0.8128); STARE: **0.7348 Dice**; CHASE\_DB1: **0.8329 Dice**; HRF: **0.7136 Dice**.
+    
+    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
+        1. *The 0.82 Dice Ceiling:* Even with sophisticated spatial attention gates, deep learning models cap at $\sim 0.82\text{--}0.83$ Dice overlap.
+        2. *Hallucinating False Vessels on Pathological Lesions:* In severe disease (Class 3 & 4), attention U-Nets mistake circular drusen boundaries and hemorrhage margins for blood vessels.
+    
+    *   **Key Defenses for Our Proposal (CARS Solution):**
+        1. **Eigenvalue Geometry vs. Pixel Hallucination:** Our 2nd-order multiscale Frangi Hessian filter evaluates eigenvalues ($|\lambda_1| \approx 0, \lambda_2 \ll 0$). This mathematically isolates curvilinear tubular ridges and rejects circular drusen, preventing the false vessel hallucination seen in deep U-Nets.
+        2. **Targeting the Realistic Ceiling:** We target a realistic Dice score of **0.82 to 0.86**, directly matching state-of-the-art deep learning on CPU in milliseconds.
+
+---
 
 ### 7. Paper 7: A Multi-stage Transfer Learning Framework for Diabetic Retinopathy Grading on Small Data
 *   **Link / Source:** murtaza/Microsoft Word - conference-template-a4-230220_CutForReal_v3.pdf
@@ -431,142 +548,7 @@ When evaluating a classification model, we cannot rely on Accuracy alone, especi
 
 ---
 
-## 🔬 Systematic Literature Analysis (The CARS Framework & Gap Verification)
-
-To ground our project in current, active peer-reviewed research (2022--2026) and defend our methodology against Dr. Imran Naseem's critiques, we analyze each core paper using the **CARS (Creating A Research Space) Model**:
-1. **Context & Approach Used** (Establishing the Territory)
-2. **Methodology Pipeline Breakdown** (How the Authors Implemented It)
-3. **Counter-Argument & Literature Gap** (Establishing the Niche: Why Their Model Has Flaws)
-4. **Key Defenses for Our Proposal** (Occupying the Niche: How Our Pipeline Solves It)
-
----
-
-### 4. The FIVES Benchmark Dataset: Gold Standard Ground Truth (Nature 2022)
-*   **Nature Reference Paper:** [https://www.nature.com/articles/s41597-022-01564-3](https://www.nature.com/articles/s41597-022-01564-3)
-    *   **Citation:** K. Jin, X. Huang, J. Zhou, Y. Li, Y. Yan, Y. Sun, Q. Zhang, Y. Wang, and J. Ye, *"FIVES: A Fundus Image Dataset for Artificial Intelligence based Vessel Segmentation"*, *Nature Scientific Data*, Vol. 9, Art. 475, August 2022. DOI: `10.1038/s41597-022-01564-3`.
-    *   **Vault Copy:** `research papers/Jin et al. (Nature 2022) - FIVES Dataset for AI-based Retinal Vessel Segmentation.pdf`
-    
-    *   **Context:** Proves the legitimacy and modern relevance of our dataset. Published in *Nature Portfolio*, FIVES was specifically constructed because existing legacy datasets (DRIVE with 40 images, STARE with 20 images) were too small, leading to catastrophic deep learning overfitting.
-    
-    *   **The FIVES Methodology (Pipeline Breakdown):**
-        1. **Data Acquisition:** 800 high-resolution color fundus photographs ($2048 \times 2048$) collected from 573 Asian patients using Topcon TRC-NW8 cameras with dilated pupils ($>7\,\text{mm}$) at a 50° field of view.
-        2. **Standardized Stratified Split:** Pre-divided into 600 training scans and 200 testing scans.
-        3. **Balanced Multi-Disease Cohort:** Exactly 200 Normal ($N$), 200 Diabetic Retinopathy ($D$), 200 Glaucoma ($G$), and 200 AMD ($A$) scans.
-        4. **Crowdsourced Expert Ground Truth:** 24 junior medical annotators + 3 senior ophthalmologists invested $>3,000$ hours. Annotations were combined using a strict **logical AND (intersection consensus)** to completely eliminate false-positive vessel pixels. Inter-annotator agreement achieved 0.9241 to 0.9608 Dice.
-        5. **Tri-Factor Image Quality Grading (`Quality Assessment.xlsx`):** Every scan algorithmically scored and clinically verified for Illumination & Color distortion (IC: 78.0% good), Blur (83.5% good), and Low Contrast (LC: 95.5% good).
-    
-    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
-        1. *The Segmentation Monoculture:* Every paper published on FIVES since 2022 treats it *strictly* as a vessel segmentation benchmark for heavy U-Net variants. **Zero published studies have utilized the multi-disease clinical labels ($N, D, G, A$) to evaluate disease classification via vasculometric feature extraction.**
-        2. *The Automated AI Ceiling:* The FIVES authors demonstrated that automated deep learning vessel segmentation algorithms plateaued at a Dice score of only **$\sim 0.82$** (missing ~18% of microcapillaries).
-    
-    *   **Key Defenses for Our Proposal (CARS Solution):**
-        1. **First End-to-End Vasculometry Study on FIVES:** We are the first team to connect FIVES vessel segmentation directly to multi-disease diagnostic classification.
-        2. **Matching Deep Learning on CPU:** Our classical DIP pipeline (Frangi + Top-Hat) targets **0.82 to 0.86 Dice**, matching automated deep learning on FIVES deterministically on CPU without needing GPU training clusters.
-        3. **Glaucoma Illumination Justification:** Our data audit revealed that Glaucoma scans have only 50.0% to 54.7% acceptable illumination due to cataract lens opacity. This justifies our Phase 1 homomorphic filter, which normalizes illumination before the graph is constructed.
-
----
-
-### 5. Proof of CLAHE Preprocessing Impact (ETASR, Dec 2024)
-*   **ETASR Reference Paper:** [https://doi.org/10.48084/etasr.8932](https://doi.org/10.48084/etasr.8932)
-    *   **Citation:** S. Phimphisan and N. Sriwiboon, *"A Customized CNN Architecture with CLAHE for Multi-Stage Diabetic Retinopathy Classification"*, *Engineering, Technology & Applied Science Research*, Vol. 14, No. 6, pp. 18258--18263, Dec 2024.
-    *   **Vault Copy:** `research papers/Phimphisan & Sriwiboon (ETASR 2024) - Customized CNN with CLAHE for Multi-Stage Diabetic Retinopathy.pdf`
-    
-    *   **Context:** Provides definitive, peer-reviewed proof (published Dec 2024) that classical digital image processing enhancement (specifically customized CLAHE) directly outperforms raw deep learning.
-    
-    *   **The ETASR Methodology (Pipeline Breakdown):**
-        1. **Dataset:** Combined APTOS 2019 + DDR ($16,170$ fundus images across 5 ICDR severity stages).
-        2. **Customized CLAHE Protocol:** Converted RGB to grayscale, applied an $8 \times 8$ contextual tile grid with a clip limit $\beta = 2.0$, and used bilinear CDF interpolation across adjacent tiles to eliminate checkerboard boundary seams.
-        3. **CNN Architecture:** A lightweight 3-convolutional layer CNN (32, 64, 128 filters with $3 \times 3$ kernels and 'same' zero-padding to prevent peripheral vascular loss), totaling 1,740,645 parameters.
-        4. **Ablation Results:** Custom CNN alone: **97.69% accuracy** $\rightarrow$ Custom CNN + CLAHE: **99.69% accuracy** (+2.00% gain, an 86% diagnostic error reduction).
-    
-    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
-        While this paper achieves 99.69% accuracy, it remains a **black-box pixel classifier**:
-        1. It skips anatomical vessel segmentation entirely.
-        2. It cannot provide a clinician with physical biomarkers ($\tau, \text{VD}$).
-        3. It only classifies Diabetic Retinopathy, ignoring Glaucoma and AMD.
-    
-    *   **Key Defenses for Our Proposal (CARS Solution):**
-        1. **Adopt Their Proven Parameter Set:** We adopt their empirically validated CLAHE parameters ($8 \times 8$ grid, $\beta = 2.0$) for our Phase 1 optical restoration.
-        2. **Replace the Black-Box CNN:** Instead of feeding enhanced pixels into a black-box CNN, we use classical DIP to extract the genuine microvascular tree and construct an anatomical graph.
-
----
-
-### 6. Proof That Structural Features Beat Pure CNNs (Diagnostics, May 2023)
-*   **MDPI Diagnostics Reference Paper:** [https://doi.org/10.3390/diagnostics13101816](https://doi.org/10.3390/diagnostics13101816)
-    *   **Citation:** U. Ishtiaq, E. R. M. F. Abdullah, and Z. Ishtiaque, *"A Hybrid Technique for Diabetic Retinopathy Detection Based on Ensemble-Optimized CNN and Texture Features"*, *MDPI Diagnostics*, Vol. 13, No. 10, Art. 1816, May 2023.
-    *   **Vault Copy:** `research papers/Ishtiaq et al. (Diagnostics 2023) - Hybrid Technique for DR Detection Based on CNN and Texture Features.pdf`
-    
-    *   **Context:** Proves that standard off-the-shelf deep CNNs hit an accuracy ceiling on large, noisy fundus datasets and validates that extracting explicit structural features produces superior diagnostic accuracy.
-    
-    *   **The Methodology (Pipeline Breakdown):**
-        1. **Dataset:** Kaggle EyePACS ($35,126$ images resized to $512 \times 512$, augmented and balanced to $15,000$ images across 5 DR stages).
-        2. **DIP Preprocessing:** Median filtering ($3 \times 3$) for sensor noise removal + Unsharp Masking filter for edge enhancement.
-        3. **Multi-Stream Feature Extraction:**
-           - *Classical DIP Stream:* 59-dimensional Local Binary Patterns (LBP) texture vector.
-           - *Deep Learning Streams:* GraphNet124 (4,096-D) + ResNet-50 (2,048-D).
-        4. **Feature Selection & Optimization:** Shannon Entropy feature selection followed by bio-inspired optimization (Binary Dragonfly Algorithm + Sine Cosine Algorithm).
-        5. **Classification:** Tested across 10 ML classifiers. Quadratic SVM achieved **98.85% multi-stage accuracy** (10-fold cross-validation), crushing standalone CNNs (which capped at 82%--86%).
-    
-    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
-        1. *Abstract Textures vs. Real Anatomy:* LBP computes statistical pixel transitions ($0 \to 1$ and $1 \to 0$ bit patterns). A doctor cannot interpret what a "59-dimensional LBP vector" means clinically.
-        2. *Still Relies on CNN Feature Extraction:* They still had to train a 4096-D CNN to get image features.
-    
-    *   **Key Defenses for Our Proposal (CARS Solution):**
-        1. **Genuine Vasculometry:** We replace abstract LBP texture histograms with real anatomical blood vessel metrics (Arc-Chord Tortuosity $\tau$, Vessel Area Density $\text{VD}$, Fractal Dimension $D_f$) that directly correspond to medical pathology.
-        2. **Eliminate CNN Feature Extraction:** Our DIP pipeline extracts the graph directly from the skeleton, eliminating the need for ResNet feature extraction.
-
----
-
-### 7. Proof of Multi-Stage Architecture & Failure of Monolithic CNNs (Technologies, Dec 2024)
-*   **MDPI Technologies Reference Paper:** [https://doi.org/10.3390/technologies12120256](https://doi.org/10.3390/technologies12120256)
-    *   **Citation:** A. Shukla, S. Tiwari, and A. Jain, *"HybridFusionNet: Deep Learning for Multi-Stage Diabetic Retinopathy Detection"*, *MDPI Technologies*, Vol. 12, No. 12, Art. 256, Dec 2024.
-    *   **Vault Copy:** `research papers/Shukla et al. (Technologies 2024) - HybridFusionNet Deep Learning for Multi-Stage DR Detection.pdf`
-    
-    *   **Context:** Provides definitive empirical proof (Dec 2024) that off-the-shelf deep CNNs collapse when asked to distinguish between multiple disease stages.
-    
-    *   **The Methodology (Pipeline Breakdown):**
-        1. **Dataset:** APTOS 2019 ($3,662$ images) balanced via SMOTE and data augmentation.
-        2. **Preprocessing:** Grayscale conversion and Gaussian spatial filtering ($\sigma = 1.5$).
-        3. **Dual-Branch Architecture:**
-           - *Local Branch:* Self-Attention Network (SAN) to model local lesion features.
-           - *Global Branch:* Vision Transformer (ViT) with patch embedding to model global retinal context.
-        4. **Dual Output Heads:** Binary classification head ($B_{cl}$) and Multi-class classification head ($M_{cl}$).
-        5. **Empirical Results:** While HybridFusionNet achieved 91% multi-class accuracy, standard CNNs failed: **ResNet achieved only 74% multi-class accuracy, AlexNet got 79%, and VGG16 got 78%**.
-    
-    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
-        1. *Heavy Transformer Compute:* Vision Transformers require dividing images into patches and running quadratic self-attention ($O(N^2)$), requiring substantial GPU memory.
-        2. *Black-Box Latent Vectors:* ViT patch tokens do not correlate with physical clinical indices like vessel tortuosity.
-    
-    *   **Key Defenses for Our Proposal (CARS Solution):**
-        1. **Green-AI Solution to Multi-Class Collapse:** We solve the multi-stage accuracy collapse not by adding heavier transformers, but by distilling 4.2 million pixels into a compact 500-node anatomical graph.
-        2. **Sub-3-Minute Training:** Our GNN trains in $<3$ minutes on CPU, whereas ViTs require hours on GPUs.
-
----
-
-### 8. Proof of Deep Learning Vessel Segmentation Limits (IJIES, Feb 2026 / Dec 2025)
-*   **IJIES Reference Paper:** [https://doi.org/10.22266/ijies2026.0228.13](https://doi.org/10.22266/ijies2026.0228.13)
-    *   **Citation:** S. Lamti, K. Himri, R. Sekhsoukh, and N. Kerzazi, *"Spatial-AttVesNet: Compact U-Net with Attention for Retinal Vascular Image Segmentation"*, *International Journal of Intelligent Engineering and Systems*, Vol. 19, No. 2, pp. 195--214, Feb 2026.
-    *   **Vault Copy:** `research papers/Lamti et al. (IJIES 2026) - Spatial-AttVesNet Compact Attention U-Net for Retinal Vessel Segmentation.pdf`
-    
-    *   **Context:** Proves the difficulty of microvascular extraction across multiple clinical benchmarks and demonstrates the performance limits of automated deep learning segmentation models.
-    
-    *   **The Methodology (Pipeline Breakdown):**
-        1. **Datasets:** DRIVE (40 images), STARE (20 images), CHASE\_DB1 (28 images), HRF (45 images), and MDRID 2025 (500 clinical images).
-        2. **Artifact Simulation:** Photometric gamma correction ($0.8\text{--}1.2$), intensity shift ($-50\text{ to }+50$), and Gaussian noise ($\sigma = 5\text{--}30$) to simulate camera variations.
-        3. **Architecture:** A 4-stage U-Net encoder-decoder embedding spatial attention gates in the skip connections ($\alpha = \sigma(\psi(\phi_x(x) + \phi_g(g)))$) to suppress background noise.
-        4. **Benchmark Results:** DRIVE: **0.8206 Dice** (baseline U-Net: 0.8128); STARE: **0.7348 Dice**; CHASE\_DB1: **0.8329 Dice**; HRF: **0.7136 Dice**.
-    
-    *   **Our Counter-Argument / Gap in Literature (CARS Niche):**
-        1. *The 0.82 Dice Ceiling:* Even with sophisticated spatial attention gates, deep learning models cap at $\sim 0.82\text{--}0.83$ Dice overlap.
-        2. *Hallucinating False Vessels on Pathological Lesions:* In severe disease (Class 3 & 4), attention U-Nets mistake circular drusen boundaries and hemorrhage margins for blood vessels.
-    
-    *   **Key Defenses for Our Proposal (CARS Solution):**
-        1. **Eigenvalue Geometry vs. Pixel Hallucination:** Our 2nd-order multiscale Frangi Hessian filter evaluates eigenvalues ($|\lambda_1| \approx 0, \lambda_2 \ll 0$). This mathematically isolates curvilinear tubular ridges and rejects circular drusen, preventing the false vessel hallucination seen in deep U-Nets.
-        2. **Targeting the Realistic Ceiling:** We target a realistic Dice score of **0.82 to 0.86**, directly matching state-of-the-art deep learning on CPU in milliseconds.
-
----
-
-### 9. Multi-Dataset Validation Suite & Cross-Dataset Benchmark Strategy
+## 📊  Multi-Dataset Validation Suite & Cross-Dataset Benchmark Strategy
 
 To ensure our project is not confined to a single dataset, we have designed a **three-tier multi-dataset validation protocol**:
 
