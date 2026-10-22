@@ -576,3 +576,77 @@ To ensure our project is not confined to a single dataset, we have designed a **
 
 *   **Why REFUGE-2 Was Specifically Excluded:**
     While REFUGE-2 (1,200 images, MICCAI) is a popular glaucoma challenge, it is strictly designed for **Optic Disc and Optic Cup segmentation** to calculate the Cup-to-Disc Ratio (CDR). It does not provide full-field microvascular vessel annotations. Because our project's core innovation is **full-retinal vascular graph extraction and vasculometry**, FIVES and OIA-ODIR are vastly superior scientific benchmarks.
+
+---
+
+# 📅 October 21, 2026: Project Implementation Sprint & Action Checklist
+
+## 1. Current State & Dataset Audit Summary
+*   **Faraz's Data Audit Notebook (`dataset/01_dataset_audit_and_dr_filtering.ipynb`):**
+    *   **FIVES Benchmark:** Audited and verified exact 1:1 image and ground-truth vessel mask pairing across 600 training pairs and 200 testing pairs.
+    *   **ODIR-5K Audit & Eye-Specific Diagnostic Filtering:**
+        *   Loaded `full_df.csv` (6,392 clinical patient records from Peking University / Shanggong Medical).
+        *   Executed eye-specific diagnostic keyword parsing (accounting for asymmetric left/right eye diagnoses).
+        *   Mapped eyes to the 5 standard ICDR Diabetic Retinopathy stages:
+            *   **Stage 0 (Normal / Healthy Control):** 2,874 images
+            *   **Stage 1 (Mild NPDR):** 538 images
+            *   **Stage 2 (Moderate NPDR):** 947 images
+            *   **Stage 3 (Severe NPDR):** 157 images
+            *   **Stage 4 (Proliferative DR):** 29 images
+        *   **Total Verified Images on Disk:** 4,545 images.
+        *   Exported stratified 80/20 train/test splits:
+            *   `train_dr_5stage.csv` (3,636 images)
+            *   `test_dr_5stage.csv` (909 images)
+*   **Local Storage Setup:**
+    *   Kaggle dataset download in progress: [Ocular Disease Recognition (ODIR-5K)](https://www.kaggle.com/datasets/andrewmvd/ocular-disease-recognition-odir5k) downloading to local Linux drive.
+    *   Local directory configuration pending for image loading and pipeline execution.
+
+---
+
+## 2. Immediate Action Checklist (Interim Presentation II Readiness)
+
+### A. Dataset Setup & Local Verification (Faraz & Murtaza)
+- [ ] **A.1 Download & Extract ODIR-5K:** Finish downloading ODIR-5K from Kaggle and extract to `/run/media/murtaza/linux_drive/` (or dedicated dataset directory).
+- [ ] **A.2 Localize File Paths in Notebook:** Update image and metadata path variables in `dataset/01_dataset_audit_and_dr_filtering.ipynb` to match local machine paths and generate local CSVs (`train_dr_5stage.csv`, `test_dr_5stage.csv`).
+- [ ] **A.3 Verify FIVES Local Copy:** Ensure FIVES raw images (`Original/`) and expert masks (`Ground truth/`) are locally available for Phase 2 validation.
+
+### B. Image Processing Pipeline Implementation (Murtaza's Primary Focus)
+- [ ] **B.1 Modular Codebase Layout:**
+  - Create directory `src/` in `adip project` for all production image processing modules.
+- [ ] **B.2 Phase 1: Preprocessing Module (`src/preprocessing.py`):**
+  - [ ] Implement `create_fov_mask(image)`: Automated binary circular aperture detection and slight erosion to eliminate outer dark ring boundary artifacts.
+  - [ ] Implement `extract_green_channel(image)`: Extract maximal hemoglobin absorption band ($540\text{--}570\,\text{nm}$).
+  - [ ] Implement `apply_clahe(image, clip_limit=2.0, tile_grid=(8,8))`: Contrast-limited adaptive histogram equalization to correct flash vignetting and highlight fine microcapillaries.
+  - [ ] Test on proposal sample image (`figures/sample_fundus.png`) and save comparison figures.
+- [ ] **B.3 Phase 2: Dual Classical Segmentation (`src/segmentation.py`):**
+  - [ ] Implement `extract_vessels_frangi(enhanced_img, fov_mask, sigmas=[1, 2, 3])`: Multiscale 2D Hessian second-derivative eigenvalue analysis ($|\lambda_1| \approx 0, \lambda_2 \ll 0$) with blobness suppression.
+  - [ ] Implement `extract_lesions_tophat(enhanced_img, vessel_mask, fov_mask)`:
+    - White Top-Hat ($I - (I \circ B)$) for bright lesions (hard exudates).
+    - Black Top-Hat ($(I \bullet B) - I$) for dark lesions (microaneurysms / hemorrhages).
+    - Mask subtraction ($M_{\text{lesion}} \setminus M_{\text{vessel}}$) to ensure vascular bifurcations are not falsely flagged as lesions.
+  - [ ] Generate binary masks: `vessel_mask` and `lesion_mask`.
+- [ ] **B.4 Phase 3: Topological Thinning & Vasculometry (`src/skeleton.py`):**
+  - [ ] Implement `skeletonize_vessels(vessel_mask)`: Zhang-Suen or medial axis morphological thinning to 1-pixel centerline skeleton.
+  - [ ] Implement `detect_landmarks(skeleton)`: Rutovitz Crossing Number ($C_n$) analysis:
+    - $C_n = 1 \implies$ Capillary Endpoints
+    - $C_n \ge 3 \implies$ Vascular Bifurcations (Structural Nodes)
+  - [ ] Implement Vasculometric Biomarkers:
+    - Arc-Chord Tortuosity: $\tau = \frac{L_{\text{curve}}}{L_{\text{chord}}}$
+    - Vessel Area Density: $\text{VD} = \frac{\sum M_{\text{vessel}}}{A_{\text{FOV}}} \times 100\%$
+    - Vessel Caliber / Thickness: Distance transform evaluated at skeleton coordinates.
+- [ ] **B.5 Quantitative Validation on FIVES (For Project II Results):**
+  - [ ] Run Frangi vessel segmentation across a batch of FIVES images.
+  - [ ] Compute Dice Similarity Coefficient against FIVES ground truth masks:
+    $$\text{Dice} = \frac{2 |M_{\text{pred}} \cap M_{\text{GT}}|}{|M_{\text{pred}}| + |M_{\text{GT}}|}$$
+  - [ ] Benchmark goal: $\text{Dice} \approx 0.82\text{--}0.86$ to demonstrate classical DIP matches deep learning on CPU.
+
+### C. Graph Handoff & GNN Classifier (Faraz & Murtaza)
+- [ ] **C.1 Graph Construction Module (`src/graph_builder.py`):**
+  - [ ] Convert detected bifurcations (structural nodes) and detected lesions (pathological nodes) into a Heterogeneous PyTorch Geometric `Data` object (`x`, `edge_index`, `edge_attr`, `y`).
+  - [ ] Connect lesions to nearest vessel nodes using spatial Euclidean distance.
+- [ ] **C.2 GATv2 Architecture (`src/model.py`):**
+  - [ ] Build 2-layer Graph Attention Network (`RetinalGATClassifier`) accepting heterogeneous node/edge features.
+  - [ ] Configure output for 5-stage classification (Classes 0 to 4).
+- [ ] **C.3 Batch Preprocessing Script:**
+  - [ ] Run DIP graph extraction across `train_dr_5stage.csv` and `test_dr_5stage.csv` and cache `.pt` graph files for ultra-fast training.
+

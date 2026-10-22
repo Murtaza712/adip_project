@@ -1,0 +1,24 @@
+# Python Environment & Bytecode
+.venv/
+env/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.ipynb_checkpoints/
+
+# Large Datasets & Raw Image Archives (Do NOT push to GitHub)
+dataset/ODIR-5K/
+dataset/preprocessed_images/
+*.zip
+*.tar.gz
+*.rar
+
+# Dataset CSVs (Large raw metadata)
+dataset/full_df.csv
+dataset/data.xlsx
+
+# Mac/OS Artifacts
+.DS_Store
+Thumbs.db
