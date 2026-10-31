@@ -22,3 +22,12 @@ dataset/data.xlsx
 # Mac/OS Artifacts
 .DS_Store
 Thumbs.db
+
+# LaTeX Build Artifacts
+*.aux
+*.log
+*.out
+*.nav
+*.snm
+*.toc
+*.synctex.gz
