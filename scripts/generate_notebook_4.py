@@ -313,6 +313,11 @@ t0 = time.time()
 multiclass_model = VasculoGATv2(in_channels=6, num_classes=5, hidden_dim=32, heads=4)
 multiclass_history = train_model(multiclass_model, train_loader, test_loader, epochs=45, lr=0.003, is_binary=False)
 print(f"✓ 5-Stage Specialist Model trained in {time.time() - t0:.2f}s | Final Test Accuracy: {multiclass_history['test_acc'][-1]:.1f}%")
+
+# Save trained model checkpoints
+torch.save(multiclass_model.state_dict(), os.path.join(dataset_dir, "vasculogat_multiclass.pth"))
+torch.save(binary_model.state_dict(), os.path.join(dataset_dir, "vasculogat_binary.pth"))
+print("✓ Saved trained model weights to: dataset/vasculogat_multiclass.pth and vasculogat_binary.pth")
 """))
 
 # Cell 8: Module 4 Markdown (Quantitative Clinical Evaluation)
