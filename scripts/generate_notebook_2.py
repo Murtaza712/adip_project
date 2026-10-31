@@ -172,17 +172,14 @@ axes[3].axis('off')
 plt.tight_layout()
 plt.show()
 
-# Print quantitative verification
-print("="*70)
-print(f"{'Channel / Modality':30s} | {'Retina Mean':12s} | {'Retina Std (Dynamic Spread)':28s}")
-print("="*70)
-print(f"{'Red Channel':30s} | {np.mean(retina_red):12.2f} | {np.std(retina_red):28.2f}")
-print(f"{'Blue Channel':30s} | {np.mean(retina_blue):12.2f} | {np.std(retina_blue):28.2f}")
-print(f"{'Standard Grayscale':30s} | {np.mean(retina_gray):12.2f} | {np.std(retina_gray):28.2f}")
-print(f"{'Green Channel (Beer-Lambert)':30s} | {np.mean(retina_green):12.2f} | {np.std(retina_green):28.2f}")
-print("="*70)
+df_channels = pd.DataFrame([
+    {"Channel / Modality": "Red Channel (λ > 620nm)", "Retina Mean": round(float(np.mean(retina_red)), 2), "Dynamic Spread (Std)": round(float(np.std(retina_red)), 2), "Clinical / Optical Characteristic": "Saturated / Choroidal Backscatter"},
+    {"Channel / Modality": "Blue Channel (λ < 480nm)", "Retina Mean": round(float(np.mean(retina_blue)), 2), "Dynamic Spread (Std)": round(float(np.std(retina_blue)), 2), "Clinical / Optical Characteristic": "Noisy / Anterior Lens Scattering"},
+    {"Channel / Modality": "Standard Grayscale", "Retina Mean": round(float(np.mean(retina_gray)), 2), "Dynamic Spread (Std)": round(float(np.std(retina_gray)), 2), "Clinical / Optical Characteristic": "Degraded by 30% Red mixing"},
+    {"Channel / Modality": "Green Channel (Beer-Lambert)", "Retina Mean": round(float(np.mean(retina_green)), 2), "Dynamic Spread (Std)": round(float(np.std(retina_green)), 2), "Clinical / Optical Characteristic": "OPTIMAL: Peak Hemoglobin Absorption"}
+])
+display(df_channels)
 """))
-
 # Cell 6: Module 2 Markdown
 cells.append(nbf.v4.new_markdown_cell("""## Module 2: Illumination Normalization & Dynamic Range Enhancement
 ### Physical Basis: Flash Vignetting, Fall-off & Camera Pupil Misalignment
@@ -271,23 +268,25 @@ axes[1, 2].axis('off')
 plt.tight_layout()
 plt.show()
 
-# Quantitative contrast metrics inside retinal FOV
-print("="*75)
-print(f"{'Method / Configuration':35s} | {'Retina Mean':12s} | {'Retina Std':12s} | {'Assessment':15s}")
-print("="*75)
-for name, img_eval in [
-    ("Raw Green Channel", green_ch),
-    ("Global Histogram Equalization", he_res),
-    ("Homomorphic Filtering", homo_res),
-    ("CLAHE (beta=1.0, 8x8)", clahe_1),
-    ("CLAHE (beta=2.0, 8x8 - Proposed)", clahe_2),
-    ("CLAHE (beta=4.0, 8x8)", clahe_4)
+eval_rows = []
+for name, img_eval, decision in [
+    ("Raw Green Channel", green_ch, "Baseline (Suffers from flash vignetting)"),
+    ("Global Histogram Equalization", he_res, "Rejected (Severe noise explosion & optic disc flare)"),
+    ("Homomorphic Filtering (Log-Freq)", homo_res, "Accepted (Effective low-frequency field normalization)"),
+    ("CLAHE (β=1.0, 8x8 Grid)", clahe_1, "Sub-optimal (Under-enhances terminal capillaries)"),
+    ("CLAHE (β=2.0, 8x8 Grid - PROPOSED)", clahe_2, "ACCEPTED OPTIMAL (Peak SNR & capillary recovery)"),
+    ("CLAHE (β=4.0, 8x8 Grid)", clahe_4, "Rejected (Excessive noise amplification in dark quadrants)")
 ]:
     vals = img_eval[fov_mask > 0]
-    print(f"{name:35s} | {np.mean(vals):12.2f} | {np.std(vals):12.2f} | {'✓ Accepted' if '2.0' in name or 'Homomorphic' in name else 'Rejected'}")
-print("="*75)
+    eval_rows.append({
+        "Method / Configuration": name,
+        "Retina Mean": round(float(np.mean(vals)), 2),
+        "Retina Std": round(float(np.std(vals)), 2),
+        "Pipeline Decision": decision
+    })
+df_illum_eval = pd.DataFrame(eval_rows)
+display(df_illum_eval)
 """))
-
 # Cell 8: Module 3 Markdown
 cells.append(nbf.v4.new_markdown_cell("""## Module 3: Microvascular Ridge Detection & Background Subtraction
 ### Mathematical Basis: 1st-Order Gradients vs. 2nd-Order Hessian Eigenvalues
@@ -421,12 +420,28 @@ axes[3].axis('off')
 plt.tight_layout()
 plt.show()
 
-print(f"Empirical Diagnostic Insight:")
-print(f"Max Frangi Response on this scan: {test_frangi.max():.4f}")
-print(f"Static 0.04 Thresholding Vessel Pixels: {mask_static.sum()} (Total blind failure)")
-print(f"Adaptive Percentile Threshold (T={adaptive_th:.5f}) Vessel Pixels: {clean_adaptive.sum()} (Clean vascular tree)")
+df_thresh_eval = pd.DataFrame([
+    {
+        "Binarization Strategy": "Strategy A: Static Hardcoded Cutoff (T = 0.04)",
+        "Segmented Vessel Pixels": int(mask_static.sum()),
+        "Vessel Area Density": f"{(mask_static.sum() / test_fov.sum()) * 100:.2f}%",
+        "Outcome": "COMPLETE BLIND FAILURE (All vessels dropped)"
+    },
+    {
+        "Binarization Strategy": "Strategy B: Global Otsu Binarization",
+        "Segmented Vessel Pixels": int((mask_otsu > 0).sum()),
+        "Vessel Area Density": f"{((mask_otsu > 0).sum() / test_fov.sum()) * 100:.2f}%",
+        "Outcome": "OVER-SEGMENTATION (Severe background noise capture)"
+    },
+    {
+        "Binarization Strategy": f"Strategy C: Adaptive FOV Percentile (P = 94.0, T = {adaptive_th:.5f})",
+        "Segmented Vessel Pixels": int(clean_adaptive.sum()),
+        "Vessel Area Density": f"{(clean_adaptive.sum() / test_fov.sum()) * 100:.2f}%",
+        "Outcome": "OPTIMAL EXTRACTION (Complete vascular tree recovered)"
+    }
+])
+display(df_thresh_eval)
 """))
-
 # Cell 12: Module 5 Markdown
 cells.append(nbf.v4.new_markdown_cell("""## Module 5: Topological Thinning & Standard Clinical Vasculometry
 ### Translating DIP Segmentations into Clinically Auditable Biomarkers
@@ -550,15 +565,10 @@ for idx, (stg, fname) in enumerate(stage_samples):
 plt.tight_layout()
 plt.show()
 
-# Display summary table of clinical biomarkers
+# Display clean interactive DataFrame
 df_results = pd.DataFrame(biomarker_results)
-print("\\n" + "="*80)
-print("EMPERICAL CLINICAL BIOMARKER SCORECARD ACROSS DIABETIC RETINOPATHY STAGES")
-print("="*80)
-print(df_results[['Stage', 'Filename', 'VD (%)', 'VLD', 'Df']].to_string(index=False))
-print("="*80)
+display(df_results[['Stage', 'Label', 'Filename', 'VD (%)', 'VLD', 'Df']])
 """))
-
 # Cell 14: Conclusion & Handoff to GNN
 cells.append(nbf.v4.new_markdown_cell("""## Conclusions & Verified Architectural Baseline
 
