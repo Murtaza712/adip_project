@@ -292,18 +292,60 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     edge_index_np = attn_edge_idx.cpu().numpy()
     alpha_norm = (alpha_scalar - alpha_scalar.min()) / (alpha_scalar.max() - alpha_scalar.min() + 1e-10)
     
-    stage_names = ["Stage 0: Normal Control", "Stage 1: Mild NPDR", "Stage 2: Moderate NPDR", "Stage 3: Severe NPDR", "Stage 4: Proliferative DR"]
+    stage_names = [
+        "Stage 0: Normal Control",
+        "Stage 1: Mild NPDR",
+        "Stage 2: Moderate NPDR",
+        "Stage 3: Severe NPDR",
+        "Stage 4: Proliferative DR"
+    ]
     
+    # Ground Truth Lookup from Curated Datasets
+    gt_stage = None
+    gt_notes = "Not in training/test metadata"
+    base_filename = os.path.basename(resolved_path)
+    
+    for csv_candidate in ["dataset/train_dr_5stage.csv", "dataset/test_dr_5stage.csv"]:
+        if os.path.exists(csv_candidate):
+            df_check = pd.read_csv(csv_candidate)
+            match = df_check[df_check["filename"] == base_filename]
+            if len(match) > 0:
+                gt_stage = int(match.iloc[0]["stage"])
+                break
+                
+    if os.path.exists("dataset/full_df.csv"):
+        df_full = pd.read_csv("dataset/full_df.csv")
+        full_match = df_full[df_full["filename"] == base_filename]
+        if len(full_match) > 0:
+            col = "Left-Diagnostic Keywords" if "_left" in base_filename else "Right-Diagnostic Keywords"
+            gt_notes = str(full_match.iloc[0][col])
+            
+    # Evaluation comparison
+    if gt_stage is not None:
+        is_exact = (pred_stage == gt_stage)
+        is_adjacent = (abs(pred_stage - gt_stage) <= 1)
+        if is_exact:
+            eval_verdict = "✓ EXACT MEDICAL MATCH (Model is 100% correct!)"
+        elif is_adjacent:
+            eval_verdict = f"~ ADJACENT STAGE MATCH (Clinically Acceptable: True={gt_stage}, Pred={pred_stage})"
+        else:
+            eval_verdict = f"✗ MISCLASSIFICATION (True={gt_stage}, Pred={pred_stage})"
+    else:
+        eval_verdict = "Unlabeled Scan (New Test Image)"
+        
     print("\n" + "="*75)
-    print("  CLINICAL DIAGNOSTIC REPORT CARD")
+    print("  CLINICAL DIAGNOSTIC REPORT CARD & GROUND TRUTH VERIFICATION")
     print("="*75)
-    print(f"  PREDICTED SEVERITY TIER:  {stage_names[pred_stage]}")
-    print(f"  MODEL CONFIDENCE:         {probs[pred_stage]*100:.1f}%")
+    if gt_stage is not None:
+        print(f"  DOCTOR GROUND TRUTH:      {stage_names[gt_stage]}")
+        print(f"  HOSPITAL DIAGNOSIS NOTES: \"{gt_notes}\"")
+    print(f"  NEURAL GAT PREDICTION:    {stage_names[pred_stage]} (Confidence: {probs[pred_stage]*100:.1f}%)")
+    print(f"  VERIFICATION STATUS:      {eval_verdict}")
+    print("-" * 75)
     print(f"  PRIMARY TRIAGE SCREENING: {'✓ Normal (No Action Needed)' if pred_stage == 0 else '⚠️ REFERABLE DISEASE (Refer to Ophthalmologist)'}")
-    print(f"  VESSEL AREA DENSITY (VD): {vessel_area_density:.2f}% (Normal Ref: ~4.5 - 8.5%)")
-    print(f"  MEAN TORTUOSITY (tau):    {mean_tau:.4f} (Normal Ref: 1.05 - 1.15)")
-    print(f"  MAX TORTUOSITY (tau_max): {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 2.5 else 'Normal Gentle Curves'})")
-    print(f"  TOTAL ANALYSIS LATENCY:   {time.time() - t0:.2f} seconds")
+    print(f"  VESSEL AREA DENSITY (VD): {vessel_area_density:.2f}% (Healthy Ref: 4.0 - 8.0% | Ischemic Drop: < 3.2%)")
+    print(f"  MAX TORTUOSITY (tau_max): {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 3.0 else 'Normal Gentle Curves'})")
+    print(f"  ANALYSIS LATENCY:         {time.time() - t0:.2f} seconds on CPU")
     print("="*75)
     
     # 4-Panel Visualization
