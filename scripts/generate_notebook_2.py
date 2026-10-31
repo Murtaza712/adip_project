@@ -21,7 +21,7 @@ nb.metadata = {
 cells = []
 
 # Cell 0: Header
-cells.append(nbf.v4.new_markdown_cell("""# Notebook 2: Empirical DIP Technique Benchmarking, Ablation Studies & Pipeline Tuning
+cells.append(nbf.v4.new_markdown_cell(r"""# Notebook 2: Empirical DIP Technique Benchmarking, Ablation Studies & Pipeline Tuning
 ### VasculoGNN: Explainable Retinal Vessel Segmentation and Multi-Disease Ophthalmic Diagnosis
 **Course:** CS/CE 446/452 -- Applied Digital Image Processing, Habib University  
 **Instructor:** Dr. Imran Naseem  
@@ -114,7 +114,7 @@ print("✓ Core DIP utility functions compiled.")
 """))
 
 # Cell 4: Module 1 Markdown
-cells.append(nbf.v4.new_markdown_cell("""## Module 1: Optical Channel & Color Space Optimization
+cells.append(nbf.v4.new_markdown_cell(r"""## Module 1: Optical Channel & Color Space Optimization
 ### Physical Basis: The Beer-Lambert Law of Retinal Optical Absorption
 
 The human ocular fundus is illuminated through the pupil aperture. Light reflects off the retinal pigment epithelium (RPE), choroid, and sclera:
@@ -181,7 +181,7 @@ df_channels = pd.DataFrame([
 display(df_channels)
 """))
 # Cell 6: Module 2 Markdown
-cells.append(nbf.v4.new_markdown_cell("""## Module 2: Illumination Normalization & Dynamic Range Enhancement
+cells.append(nbf.v4.new_markdown_cell(r"""## Module 2: Illumination Normalization & Dynamic Range Enhancement
 ### Physical Basis: Flash Vignetting, Fall-off & Camera Pupil Misalignment
 
 Raw retinal fundus photographs suffer from two pervasive illumination defects:
@@ -288,7 +288,7 @@ df_illum_eval = pd.DataFrame(eval_rows)
 display(df_illum_eval)
 """))
 # Cell 8: Module 3 Markdown
-cells.append(nbf.v4.new_markdown_cell("""## Module 3: Microvascular Ridge Detection & Background Subtraction
+cells.append(nbf.v4.new_markdown_cell(r"""## Module 3: Microvascular Ridge Detection & Background Subtraction
 ### Mathematical Basis: 1st-Order Gradients vs. 2nd-Order Hessian Eigenvalues
 
 Why do classical edge detection algorithms (Sobel, Canny, Prewitt) fail on retinal blood vessels?
@@ -352,7 +352,7 @@ print("✓ Ridge detection ablation complete: Frangi Hessian eliminates non-tubu
 """))
 
 # Cell 10: Module 4 Markdown
-cells.append(nbf.v4.new_markdown_cell("""## Module 4: Binarization & Resolving the "Static Threshold Trap"
+cells.append(nbf.v4.new_markdown_cell(r"""## Module 4: Binarization & Resolving the "Static Threshold Trap"
 ### Discovery: Why Fixed Static Thresholds Fail Across Heterogeneous Hospital Clinics
 
 In multi-camera clinical datasets (like ODIR-5K, representing thousands of patients from disparate hospitals), sensor gain and flash intensity vary drastically:
@@ -443,7 +443,7 @@ df_thresh_eval = pd.DataFrame([
 display(df_thresh_eval)
 """))
 # Cell 12: Module 5 Markdown
-cells.append(nbf.v4.new_markdown_cell("""## Module 5: Topological Thinning & Standard Clinical Vasculometry
+cells.append(nbf.v4.new_markdown_cell(r"""## Module 5: Topological Thinning & Standard Clinical Vasculometry
 ### Translating DIP Segmentations into Clinically Auditable Biomarkers
 
 Once the binary vessel mask $M(x, y)$ is extracted, we compute:
@@ -570,7 +570,7 @@ df_results = pd.DataFrame(biomarker_results)
 display(df_results[['Stage', 'Label', 'Filename', 'VD (%)', 'VLD', 'Df']])
 """))
 # Cell 14: Conclusion & Handoff to GNN
-cells.append(nbf.v4.new_markdown_cell("""## Conclusions & Verified Architectural Baseline
+cells.append(nbf.v4.new_markdown_cell(r"""## Conclusions & Verified Architectural Baseline
 
 Through this comprehensive empirical testing suite, we have systematically established and proven the complete Digital Image Processing foundation for **VasculoGNN**:
 
