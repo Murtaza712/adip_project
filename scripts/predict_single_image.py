@@ -343,11 +343,39 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     print(f"  VERIFICATION STATUS:      {eval_verdict}")
     print("-" * 75)
     print(f"  PRIMARY TRIAGE SCREENING: {'✓ Normal (No Action Needed)' if pred_stage == 0 else '⚠️ REFERABLE DISEASE (Refer to Ophthalmologist)'}")
+    # Extract Top-3 Highest-Attention Pathological Branches
+    inv_mapping = {new_id: old_id for old_id, new_id in mapping.items()}
+    sorted_attn_indices = np.argsort(alpha_scalar)[::-1]
+    seen_pairs = set()
+    top_branches = []
+    for a_idx in sorted_attn_indices:
+        u_pyg = int(edge_index_np[0, a_idx])
+        v_pyg = int(edge_index_np[1, a_idx])
+        if u_pyg == v_pyg:
+            continue
+        pair = tuple(sorted((u_pyg, v_pyg)))
+        if pair not in seen_pairs:
+            seen_pairs.add(pair)
+            u_orig = inv_mapping.get(u_pyg)
+            v_orig = inv_mapping.get(v_pyg)
+            if u_orig is not None and v_orig is not None and G.has_edge(u_orig, v_orig):
+                e_data = G[u_orig][v_orig]
+                b_tau = float(e_data.get("tortuosity", 1.0))
+                b_cal = float(e_data.get("caliber", 1.0))
+                b_len = float(e_data.get("length", 1.0))
+                attn_w = float(alpha_scalar[a_idx])
+                top_branches.append((u_pyg, v_pyg, attn_w, b_tau, b_cal, b_len))
+                if len(top_branches) == 3:
+                    break
     print(f"  VESSEL AREA DENSITY (VD): {vessel_area_density:.2f}% (Healthy Ref: 4.0 - 8.0% | Ischemic Drop: < 3.2%)")
     print(f"  MAX TORTUOSITY (tau_max): {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 3.0 else 'Normal Gentle Curves'})")
+    print("-" * 75)
+    print("  TOP ATTRIBUTED PATHOLOGICAL BRANCHES (Neural Explainability):")
+    for rank, (u_n, v_n, a_w, b_tau, b_cal, b_len) in enumerate(top_branches, 1):
+        print(f"    #{rank}: Branch ({u_n} <-> {v_n}) | Attention: {a_w:.4f} | Tortuosity: {b_tau:.2f} | Caliber: {b_cal:.1f}px")
+    print("-" * 75)
     print(f"  ANALYSIS LATENCY:         {time.time() - t0:.2f} seconds on CPU")
     print("="*75)
-    
     # 4-Panel Visualization
     fig, axes = plt.subplots(1, 4, figsize=(24, 6))
     
