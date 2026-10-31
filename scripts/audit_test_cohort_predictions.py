@@ -1,6 +1,5 @@
 """
 VasculoGNN - Massive Parallel Test Cohort Audit & Miss Analysis
-==============================================================
 Brute-forces the entire held-out test cohort (741 unseen images from test_dr_5stage.csv)
 across 12 CPU cores against hospital ophthalmologist ground truth.
 
@@ -303,11 +302,7 @@ def main():
                 note = str(match.iloc[0][col])
         tasks.append((fpath, stg, fname, note))
         
-    print("="*75)
-    print(f"  VASCULOGNN BRUTE-FORCE TEST COHORT AUDIT")
-    print(f"  Total Unseen Images Scheduled: {len(tasks)}")
-    print(f"  Execution Engine: 12 Parallel CPU Cores")
-    print("="*75)
+    print(f"\n[VasculoGNN Held-Out Test Audit: {len(tasks)} Scans across 12 CPU Cores]")
     
     # 1. Parallel Graph Extraction & Neural Inference across 12 CPU cores
     results = []
@@ -322,7 +317,7 @@ def main():
             if completed % 100 == 0 or completed == len(tasks):
                 print(f"Audit Progress: [{completed}/{len(tasks)}] finished | Evaluated: {len(results)} scans")
                 
-    print(f"\n✓ Completed full audit on {len(results)}/{len(tasks)} images in {time.time() - t_start:.2f}s.")
+    print(f"\n[OK] Completed full audit on {len(results)}/{len(tasks)} images in {time.time() - t_start:.2f}s.")
     df_res = pd.DataFrame(results)
     
     # 4. Compute Comprehensive Accuracy Telemetry
@@ -336,14 +331,11 @@ def main():
     bin_count = int(df_res["bin_correct"].sum())
     bin_acc = (bin_count / total_samples) * 100.0
     
-    print("\n" + "="*75)
-    print("  OVERALL ACCURACY TELEMETRY (N = " + str(total_samples) + " HELD-OUT SCANS)")
-    print("="*75)
-    print(f"  1. BINARY SCREENING ACCURACY (Normal vs Disease): {bin_acc:.2f}% ({bin_count}/{total_samples})")
-    print(f"  2. CLINICAL ADJACENT ACCURACY (±1 Stage Tolerant): {adj_acc:.2f}% ({adj_count}/{total_samples})")
-    print(f"  3. EXACT 5-STAGE MULTI-CLASS ACCURACY:            {exact_acc:.2f}% ({exact_count}/{total_samples})")
-    print(f"     (Note: Random Guessing Baseline on 5 classes = 20.00%)")
-    print("="*75)
+    print(f"\nOverall Accuracy Telemetry (N = {total_samples} Held-Out Scans):")
+    print(f"  1. Binary Screening Accuracy (Normal vs Disease): {bin_acc:.2f}% ({bin_count}/{total_samples})")
+    print(f"  2. Clinical Adjacent Accuracy (±1 Stage Tolerant): {adj_acc:.2f}% ({adj_count}/{total_samples})")
+    print(f"  3. Exact 5-Stage Multi-Class Accuracy:            {exact_acc:.2f}% ({exact_count}/{total_samples})")
+    print(f"     (Random Guessing Baseline on 5 classes = 20.00%)")
     
     # 5. Per-Stage Sensitivity Breakdown
     stage_names = ["Stage 0 (Normal)", "Stage 1 (Mild NPDR)", "Stage 2 (Moderate NPDR)", "Stage 3 (Severe NPDR)", "Stage 4 (Proliferative DR)"]
@@ -367,13 +359,11 @@ def main():
     print(df_stage_perf.to_string(index=False))
     
     # 6. Detailed Miss Breakdown (Where did the model miss?)
-    print("\n" + "="*75)
-    print("  DETAILED MISS ANALYSIS: WHERE AND WHY DID THE MODEL MISS?")
-    print("="*75)
+    print("\nDetailed Miss Analysis (Error Cross-Talk):")
     misses = df_res[~df_res["is_exact"]]
     print(f"Total Misses: {len(misses)} / {total_samples} ({len(misses)/total_samples*100:.1f}%)")
-    print(f"  • Borderline Adjacent Misses (Off by ±1 Stage): {len(misses[misses['is_adjacent']])} ({len(misses[misses['is_adjacent']])/len(misses)*100:.1f}% of all misses!)")
-    print(f"  • Major Errors (Off by ≥ 2 Stages):             {len(misses[~misses['is_adjacent']])} ({len(misses[~misses['is_adjacent']])/len(misses)*100:.1f}% of all misses)")
+    print(f"  - Borderline Adjacent Misses (Off by ±1 Stage): {len(misses[misses['is_adjacent']])} ({len(misses[misses['is_adjacent']])/len(misses)*100:.1f}% of all misses!)")
+    print(f"  - Major Errors (Off by ≥ 2 Stages):             {len(misses[~misses['is_adjacent']])} ({len(misses[~misses['is_adjacent']])/len(misses)*100:.1f}% of all misses)")
     
     print("\nTOP 10 MISCLASSIFICATION CROSS-TALK PATTERNS:")
     cross_talk = misses.groupby(["true_stage", "pred_stage"]).size().reset_index(name="count")
@@ -388,7 +378,7 @@ def main():
     # 7. Save Complete Audit Results CSV
     out_csv = "test_audit_results.csv"
     df_res.to_csv(out_csv, index=False)
-    print(f"\n✓ Saved detailed per-scan diagnostic audit to: {out_csv}")
+    print(f"\n[OK] Saved detailed per-scan diagnostic audit to: {out_csv}")
     
     # 8. Render and Save Confusion Matrix Heatmap
     cm = confusion_matrix(df_res["true_stage"], df_res["pred_stage"], labels=[0, 1, 2, 3, 4])
@@ -402,8 +392,8 @@ def main():
     cm_path = "test_audit_confusion_matrix.png"
     plt.savefig(cm_path, dpi=150)
     plt.close()
-    print(f"✓ Saved high-resolution confusion matrix heatmap to: {cm_path}")
-    print(f"✓ Full Audit Completed in {time.time() - t_start:.2f} seconds.")
+    print(f"[OK] Saved high-resolution confusion matrix heatmap to: {cm_path}")
+    print(f"[OK] Full Audit Completed in {time.time() - t_start:.2f} seconds.")
 
 if __name__ == "__main__":
     main()

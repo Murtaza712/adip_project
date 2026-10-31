@@ -28,7 +28,7 @@ display(df_stage_summary[["Stage", "Clinical Diagnosis", "Image Count"]])"""
 
 if old_c6_tail in cell_6_src:
     nb.cells[6]["source"] = cell_6_src.replace(old_c6_tail, new_c6_tail)
-    print("✓ Updated Cell 6 in Notebook 1.")
+    print("[OK] Updated Cell 6 in Notebook 1.")
 
 # 2. Update Cell 10 (IQA summary & defect breakdown)
 cell_10_src = "".join(nb.cells[10]["source"])
@@ -63,7 +63,7 @@ display(df_final_stages[["Stage", "Clinical Classification", "Curated Count"]])"
 
 if old_c10_tail in cell_10_src:
     nb.cells[10]["source"] = cell_10_src.replace(old_c10_tail, new_c10_tail)
-    print("✓ Updated Cell 10 in Notebook 1.")
+    print("[OK] Updated Cell 10 in Notebook 1.")
 
 # 3. Update Cell 14 (Channel dynamic range)
 cell_14_src = "".join(nb.cells[14]["source"])
@@ -82,7 +82,7 @@ display(df_ch_stats)"""
 
 if old_c14_tail in cell_14_src:
     nb.cells[14]["source"] = cell_14_src.replace(old_c14_tail, new_c14_tail)
-    print("✓ Updated Cell 14 in Notebook 1.")
+    print("[OK] Updated Cell 14 in Notebook 1.")
 
 with open(path, "w", encoding="utf-8") as f:
     nbf.write(nb, f)

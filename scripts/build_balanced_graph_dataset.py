@@ -1,6 +1,5 @@
 """
 VasculoGNN - Balanced 500-Graph Dataset Builder (Multiprocessing on CPU)
-=======================================================================
 Constructs a balanced 500-graph dataset (100 per stage across Stages 0, 1, 2, 3, 4):
 - Stage 0 (Normal): 100 unique patient scans
 - Stage 1 (Mild NPDR): 100 unique patient scans
@@ -257,10 +256,8 @@ def build_balanced_dataset(csv_path="dataset/train_dr_5stage.csv", target_per_st
                         break
                 mode_idx += 1
 
-    print(f"=================================================================")
-    print(f"Scheduled {len(tasks)} graph extraction tasks across 12 CPU cores...")
-    print(f"Target: Exactly {target_per_stage} graphs per stage x 5 stages = {target_per_stage*5} graphs")
-    print(f"=================================================================")
+    print(f"[Dataset Generation: Scheduling {len(tasks)} graph extraction tasks across 12 CPU cores]")
+    print(f"Target: {target_per_stage} graphs per stage x 5 stages = {target_per_stage*5} graphs")
     
     extracted_graphs = {0: [], 1: [], 2: [], 3: [], 4: []}
     metadata_records = []
@@ -282,9 +279,7 @@ def build_balanced_dataset(csv_path="dataset/train_dr_5stage.csv", target_per_st
                 print(f"Progress: [{completed}/{len(tasks)}] tasks finished | Graphs Extracted: {total_got}/500 ({total_got/500*100:.1f}%)")
 
     # Verify balance
-    print("\n" + "="*65)
-    print("FINAL BALANCED GRAPH TALLY BY STAGE:")
-    print("="*65)
+    print("\nFinal Balanced Graph Tally by Stage:")
     for s in [0, 1, 2, 3, 4]:
         print(f"  Stage {s}: {len(extracted_graphs[s])} Graphs")
         
@@ -299,11 +294,7 @@ def build_balanced_dataset(csv_path="dataset/train_dr_5stage.csv", target_per_st
         train_graphs.extend(g_list[:80])
         test_graphs.extend(g_list[80:100])
         
-    print("\n" + "="*65)
-    print(f"Dataset Split Summary:")
-    print(f"  Training Set: {len(train_graphs)} Graphs (80 per stage)")
-    print(f"  Testing Set:  {len(test_graphs)} Graphs (20 per stage)")
-    print("="*65)
+    print(f"\nDataset Split Summary: Training={len(train_graphs)} graphs (80/stage), Testing={len(test_graphs)} graphs (20/stage)")
     
     # Save datasets to disk
     os.makedirs("dataset", exist_ok=True)
@@ -316,10 +307,10 @@ def build_balanced_dataset(csv_path="dataset/train_dr_5stage.csv", target_per_st
     pd.DataFrame(metadata_records).to_csv(summary_path, index=False)
     
     elapsed = time.time() - t_start
-    print(f"\n✓ Saved Training Dataset to: {train_path} ({os.path.getsize(train_path)/1024/1024:.2f} MB)")
-    print(f"✓ Saved Testing Dataset to:  {test_path} ({os.path.getsize(test_path)/1024/1024:.2f} MB)")
-    print(f"✓ Saved Metadata Summary to: {summary_path}")
-    print(f"✓ Total Execution Time:     {elapsed:.2f} seconds ({elapsed/60:.2f} minutes)")
+    print(f"\n[OK] Saved Training Dataset to: {train_path} ({os.path.getsize(train_path)/1024/1024:.2f} MB)")
+    print(f"[OK] Saved Testing Dataset to:  {test_path} ({os.path.getsize(test_path)/1024/1024:.2f} MB)")
+    print(f"[OK] Saved Metadata Summary to: {summary_path}")
+    print(f"[OK] Total Execution Time:     {elapsed:.2f} seconds ({elapsed/60:.2f} minutes)")
 
 if __name__ == "__main__":
     build_balanced_dataset()

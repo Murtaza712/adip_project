@@ -1,7 +1,6 @@
 """
 VasculoGNN - Single Image Interactive Clinical Diagnostic Inspector
-===================================================================
-Run this script on ANY retinal fundus image to inspect the full pipeline:
+Inspects the complete pipeline on a retinal fundus image:
 1. Optical Restoration & Contrast Enhancement
 2. Vessel Segmentation & 1-Pixel Skeleton
 3. Anatomical Graph Construction (Bifurcations, Tips, Tortuosity)
@@ -78,11 +77,7 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     else:
         print(f"Error: Could not locate image '{image_input}'")
         return
-        
-    print("="*75)
-    print(f"  VASCULOGNN CLINICAL DIAGNOSTIC INSPECTION")
-    print(f"  Target File: {os.path.basename(resolved_path)}")
-    print("="*75)
+    print(f"\n[VasculoGNN Diagnostic Inspection: {os.path.basename(resolved_path)}]")
     
     t0 = time.time()
     img_bgr = cv2.imread(resolved_path)
@@ -325,24 +320,21 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
         is_exact = (pred_stage == gt_stage)
         is_adjacent = (abs(pred_stage - gt_stage) <= 1)
         if is_exact:
-            eval_verdict = "✓ EXACT MEDICAL MATCH (Model is 100% correct!)"
+            eval_verdict = "[OK] EXACT MEDICAL MATCH (Model is 100% correct!)"
         elif is_adjacent:
             eval_verdict = f"~ ADJACENT STAGE MATCH (Clinically Acceptable: True={gt_stage}, Pred={pred_stage})"
         else:
-            eval_verdict = f"✗ MISCLASSIFICATION (True={gt_stage}, Pred={pred_stage})"
+            eval_verdict = f"[FAIL] MISCLASSIFICATION (True={gt_stage}, Pred={pred_stage})"
     else:
         eval_verdict = "Unlabeled Scan (New Test Image)"
         
-    print("\n" + "="*75)
-    print("  CLINICAL DIAGNOSTIC REPORT CARD & GROUND TRUTH VERIFICATION")
-    print("="*75)
+    print("\nClinical Diagnostic Report Card & Ground Truth Verification:")
     if gt_stage is not None:
-        print(f"  DOCTOR GROUND TRUTH:      {stage_names[gt_stage]}")
-        print(f"  HOSPITAL DIAGNOSIS NOTES: \"{gt_notes}\"")
-    print(f"  NEURAL GAT PREDICTION:    {stage_names[pred_stage]} (Confidence: {probs[pred_stage]*100:.1f}%)")
-    print(f"  VERIFICATION STATUS:      {eval_verdict}")
-    print("-" * 75)
-    print(f"  PRIMARY TRIAGE SCREENING: {'✓ Normal (No Action Needed)' if pred_stage == 0 else '⚠️ REFERABLE DISEASE (Refer to Ophthalmologist)'}")
+        print(f"  Doctor Ground Truth:      {stage_names[gt_stage]}")
+        print(f"  Hospital Diagnosis Notes: \"{gt_notes}\"")
+    print(f"  Neural GAT Prediction:    {stage_names[pred_stage]} (Confidence: {probs[pred_stage]*100:.1f}%)")
+    print(f"  Verification Status:      {eval_verdict}")
+    print(f"  Primary Triage Screening: {'[OK] Normal (No Action Needed)' if pred_stage == 0 else '[WARN] REFERABLE DISEASE (Refer to Ophthalmologist)'}")
     # Extract Top-3 Highest-Attention Pathological Branches
     inv_mapping = {new_id: old_id for old_id, new_id in mapping.items()}
     sorted_attn_indices = np.argsort(alpha_scalar)[::-1]
@@ -367,15 +359,12 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
                 top_branches.append((u_pyg, v_pyg, attn_w, b_tau, b_cal, b_len))
                 if len(top_branches) == 3:
                     break
-    print(f"  VESSEL AREA DENSITY (VD): {vessel_area_density:.2f}% (Healthy Ref: 4.0 - 8.0% | Ischemic Drop: < 3.2%)")
-    print(f"  MAX TORTUOSITY (tau_max): {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 3.0 else 'Normal Gentle Curves'})")
-    print("-" * 75)
-    print("  TOP ATTRIBUTED PATHOLOGICAL BRANCHES (Neural Explainability):")
+    print(f"  Vessel Area Density (VD): {vessel_area_density:.2f}% (Healthy Ref: 4.0 - 8.0% | Ischemic Drop: < 3.2%)")
+    print(f"  Max Branch Tortuosity:    {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 3.0 else 'Normal Gentle Curves'})")
+    print("  Top Attributed Pathological Branches (Neural Explainability):")
     for rank, (u_n, v_n, a_w, b_tau, b_cal, b_len) in enumerate(top_branches, 1):
         print(f"    #{rank}: Branch ({u_n} <-> {v_n}) | Attention: {a_w:.4f} | Tortuosity: {b_tau:.2f} | Caliber: {b_cal:.1f}px")
-    print("-" * 75)
-    print(f"  ANALYSIS LATENCY:         {time.time() - t0:.2f} seconds on CPU")
-    print("="*75)
+    print(f"  Analysis Latency:         {time.time() - t0:.2f} seconds on CPU\n")
     # 4-Panel Visualization
     fig, axes = plt.subplots(1, 4, figsize=(24, 6))
     
@@ -424,7 +413,7 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     out_file = save_fig_path or f"diagnostic_result_{os.path.basename(resolved_path).split('.')[0]}.png"
     plt.savefig(out_file, dpi=150)
     plt.close()
-    print(f"\n✓ Saved high-resolution 4-panel diagnostic visualization to: {out_file}")
+    print(f"\n[OK] Saved high-resolution 4-panel diagnostic visualization to: {out_file}")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VasculoGNN Single Image Diagnostic Inspector")

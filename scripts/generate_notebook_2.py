@@ -59,7 +59,7 @@ plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
 plt.rcParams['axes.edgecolor'] = '#333333'
 plt.rcParams['axes.linewidth'] = 0.8
 
-print("✓ All Digital Image Processing libraries loaded successfully.")
+print("[OK] All Digital Image Processing libraries loaded successfully.")
 """))
 
 # Cell 2: Path Resolution & Dataset Discovery
@@ -110,7 +110,7 @@ def compute_michelson_contrast(foreground_region: np.ndarray, background_region:
     i_bg = float(np.mean(background_region))
     return abs(i_bg - i_fg) / (i_bg + i_fg + 1e-10)
 
-print("✓ Core DIP utility functions compiled.")
+print("[OK] Core DIP utility functions compiled.")
 """))
 
 # Cell 4: Module 1 Markdown
@@ -348,7 +348,7 @@ axes[3].axis('off')
 plt.tight_layout()
 plt.show()
 
-print("✓ Ridge detection ablation complete: Frangi Hessian eliminates non-tubular background textures.")
+print("[OK] Ridge detection ablation complete: Frangi Hessian eliminates non-tubular background textures.")
 """))
 
 # Cell 10: Module 4 Markdown
@@ -642,28 +642,28 @@ df_skel_audit = pd.DataFrame([
         "Mathematical Formulation": "χ(S) ≡ χ(M)",
         "Measured Value": f"χ(M)={chi_mask}, χ(S)={chi_skel}",
         "Passing Criterion": "Exact Equality",
-        "Status": "✓ PASSED (Topology 100% Preserved)" if euler_pass else "✗ FAILED"
+        "Status": "[OK] PASSED (Topology 100% Preserved)" if euler_pass else "[FAIL] FAILED"
     },
     {
         "Topological / Geometric Check": "2. Medial Axis Centerness & Reconstructibility",
         "Mathematical Formulation": "Dice(Recon(S, EDT), M)",
         "Measured Value": f"{dice_reconstruct * 100:.1f}% Overlap",
         "Passing Criterion": "≥ 70.0% Dice",
-        "Status": "✓ PASSED (Centered along True Medial Axis)" if recon_pass else "✗ FAILED"
+        "Status": "[OK] PASSED (Centered along True Medial Axis)" if recon_pass else "[FAIL] FAILED"
     },
     {
         "Topological / Geometric Check": "3. Strict 1-Pixel Thickness Guarantee",
         "Mathematical Formulation": "Count(2x2 Solid Blocks == 4)",
         "Measured Value": f"{redundant_px} Pixels ({redundant_px/total_skel_px*100:.3f}%)",
         "Passing Criterion": "≤ 5 Pixels (Diagonal Cross Tolerance)",
-        "Status": "✓ PASSED (Strict 1-Pixel Medial Axis)" if redundant_px <= 5 else "✗ FAILED"
+        "Status": "[OK] PASSED (Strict 1-Pixel Medial Axis)" if redundant_px <= 5 else "[FAIL] FAILED"
     },
     {
         "Topological / Geometric Check": "4. Spurious Branching / Barb Test",
         "Mathematical Formulation": "N(Cn = 1) / Σ S(x, y)",
         "Measured Value": f"{barb_ratio * 100:.2f}% Tips",
         "Passing Criterion": "≤ 5.0% (Smooth Vascular Tree)",
-        "Status": "✓ PASSED (Zero Jagged Boundary Noise)" if barb_pass else "✗ FAILED"
+        "Status": "[OK] PASSED (Zero Jagged Boundary Noise)" if barb_pass else "[FAIL] FAILED"
     }
 ])
 

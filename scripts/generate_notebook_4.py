@@ -1,6 +1,5 @@
 """
 Generates Notebook 4: Explainable Multi-Stage Diabetic Retinopathy Diagnosis via GATv2
-====================================================================================
 Implements:
 1. 2-Layer Graph Attention Network (GATv2) with edge-attribute attention
 2. Multi-scale graph pooling (Global Mean + Global Max)
@@ -73,8 +72,8 @@ plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
 plt.rcParams['axes.edgecolor'] = '#333333'
 plt.rcParams['axes.linewidth'] = 0.8
 
-print("✓ All Deep Learning & Graph Intelligence libraries loaded successfully.")
-print(f"✓ PyTorch Version: {torch.__version__} | Execution Device: CPU (Green-AI Architecture)")
+print("[OK] All Deep Learning & Graph Intelligence libraries loaded successfully.")
+print(f"[OK] PyTorch Version: {torch.__version__} | Execution Device: CPU (Green-AI Architecture)")
 """))
 
 # Cell 2: Dataset Loading & Inspection
@@ -154,7 +153,7 @@ cells.append(nbf.v4.new_code_cell(r"""def enrich_node_features(graph_list):
 train_data = enrich_node_features(train_graphs)
 test_data = enrich_node_features(test_graphs)
 
-print(f"✓ Node feature matrices enriched to {train_data[0].num_node_features} dimensions.")
+print(f"[OK] Node feature matrices enriched to {train_data[0].num_node_features} dimensions.")
 print(f"  Sample Graph: {train_data[0]}")
 """))
 
@@ -305,19 +304,19 @@ print("Training Primary Triage Model (Binary Screening: Normal vs Referable DR).
 t0 = time.time()
 binary_model = VasculoGATv2(in_channels=6, num_classes=2, hidden_dim=32, heads=4)
 binary_history = train_model(binary_model, train_loader, test_loader, epochs=35, lr=0.004, is_binary=True)
-print(f"✓ Binary Triage Model trained in {time.time() - t0:.2f}s | Final Test Accuracy: {binary_history['test_acc'][-1]:.1f}%")
+print(f"[OK] Binary Triage Model trained in {time.time() - t0:.2f}s | Final Test Accuracy: {binary_history['test_acc'][-1]:.1f}%")
 
 # 2. Train Secondary Specialist Model (Full 5-Stage Multi-Class Grading)
 print("\nTraining Secondary Specialist Model (5-Stage ICDR Severity Grading)...")
 t0 = time.time()
 multiclass_model = VasculoGATv2(in_channels=6, num_classes=5, hidden_dim=32, heads=4)
 multiclass_history = train_model(multiclass_model, train_loader, test_loader, epochs=45, lr=0.003, is_binary=False)
-print(f"✓ 5-Stage Specialist Model trained in {time.time() - t0:.2f}s | Final Test Accuracy: {multiclass_history['test_acc'][-1]:.1f}%")
+print(f"[OK] 5-Stage Specialist Model trained in {time.time() - t0:.2f}s | Final Test Accuracy: {multiclass_history['test_acc'][-1]:.1f}%")
 
 # Save trained model checkpoints
 torch.save(multiclass_model.state_dict(), os.path.join(dataset_dir, "vasculogat_multiclass.pth"))
 torch.save(binary_model.state_dict(), os.path.join(dataset_dir, "vasculogat_binary.pth"))
-print("✓ Saved trained model weights to: dataset/vasculogat_multiclass.pth and vasculogat_binary.pth")
+print("[OK] Saved trained model weights to: dataset/vasculogat_multiclass.pth and vasculogat_binary.pth")
 """))
 
 # Cell 8: Module 4 Markdown (Quantitative Clinical Evaluation)
@@ -487,7 +486,7 @@ cbar.set_label("Neural Attention Weight (α_uv)", fontsize=9, fontweight='bold')
 plt.tight_layout()
 plt.show()
 
-print(f"✓ Glass-Box Clinical Explanation generated for Sample Test Graph #{sample_test_idx}:")
+print(f"[OK] Glass-Box Clinical Explanation generated for Sample Test Graph #{sample_test_idx}:")
 print(f"  Ground Truth: {stage_map[true_stage]}")
 print(f"  GNN Predicted: {stage_map[pred_stage]} (Confidence: {pred_probs[pred_stage]*100:.1f}%)")
 print(f"  Total Attributed Branch Conduits: {edge_index_np.shape[1] // 2}")

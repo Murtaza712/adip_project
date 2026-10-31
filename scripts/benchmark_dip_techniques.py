@@ -1,6 +1,5 @@
 """
 VasculoGNN - Empirical DIP Technique Benchmark & Validation Suite
-================================================================
 Compares candidate DIP techniques across 4 core pipeline stages:
 1. Optical Channel Isolation (Green vs Gray vs Red vs Blue vs CLAHE-L*)
 2. Illumination Equalization (Raw vs Global HE vs Homomorphic vs CLAHE)
@@ -84,12 +83,7 @@ def run_comparative_benchmark():
     gt_binary = (gt_aligned > 127).astype(np.uint8)
     print(f"Loaded Sample Fundus Image: {w}x{h} px")
     print(f"Ground Truth Vessel Pixels: {gt_binary.sum()} ({(gt_binary.sum()/(h*w))*100:.2f}% of area)")
-    print("="*70)
-    
-    # ---------------------------------------------------------
-    # TEST 1: Optical Channel Contrast Evaluation
-    # ---------------------------------------------------------
-    print("\n--- TEST 1: Optical Channel & Color Space Contrast Analysis ---")
+    print("\nTest 1: Optical Channel & Color Space Contrast Analysis:")
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     blue = img_bgr[:, :, 0]
     green = img_bgr[:, :, 1]
@@ -153,12 +147,8 @@ def run_comparative_benchmark():
         bg_noise = float(np.std(enhanced[gt_binary == 0]))
         print(f"{name:35s} | Vessel-to-BG Contrast: {c_michelson:.4f} | BG Noise Std: {bg_noise:.2f}")
 
-    # ---------------------------------------------------------
-    # TEST 3: Ridge Filtering & Segmentation vs Ground Truth
-    # ---------------------------------------------------------
-    print("\n--- TEST 3: Quantitative Segmentation Benchmarks vs Expert Ground Truth ---")
+    print("\nTest 3: Quantitative Segmentation Benchmarks vs Expert Ground Truth:")
     print(f"{'Method / Pipeline':40s} | {'Dice (F1)':10s} | {'IoU':8s} | {'Sensitivity':12s} | {'Specificity':12s}")
-    print("-" * 90)
     
     # Pipeline 1: Raw Green + Global Otsu Thresholding
     _, p1_mask = cv2.threshold(cv2.bitwise_not(green), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
@@ -209,12 +199,7 @@ def run_comparative_benchmark():
             
     m5 = compute_segmentation_metrics(clean_mask, gt_binary)
     print(f"{'5. VasculoGNN Complete Pipeline (Proposed)':40s} | {m5['Dice']:10.4f} | {m5['IoU']:8.4f} | {m5['Sensitivity']:12.4f} | {m5['Specificity']:12.4f}")
-    print("="*90)
-    
-    # ---------------------------------------------------------
-    # TEST 4: Thinning & Vasculometry Biomarker Verification
-    # ---------------------------------------------------------
-    print("\n--- TEST 4: Topological Skeletonization & Vasculometry Metrics ---")
+    print("\nTest 4: Topological Skeletonization & Vasculometry Metrics:")
     skeleton = skeletonize(clean_mask > 0).astype(np.uint8)
     
     vessel_area_density = (clean_mask.sum() / fov_mask.sum()) * 100.0
@@ -246,7 +231,7 @@ def run_comparative_benchmark():
     print(f"Vessel Area Density (VD):         {vessel_area_density:.2f}% (Normal Reference: 8.85%)")
     print(f"Vessel Length Density (VLD):       {vessel_length_density:.4f}")
     print(f"Fractal Dimension (Df):            {df_val:.4f} (Normal Reference: ~1.70)")
-    print("="*70)
+
 
 if __name__ == "__main__":
     run_comparative_benchmark()

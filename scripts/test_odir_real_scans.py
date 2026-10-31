@@ -1,6 +1,5 @@
 """
 VasculoGNN - Empirical Testing on Real ODIR-5K Patient Scans
-===========================================================
 Runs empirical DIP tests across real clinical images from train_dr_5stage.csv:
 1. Compares Stage 0 (Normal), Stage 2 (Moderate DR), Stage 4 (Proliferative DR)
 2. Tests Optical Preprocessing (Green Channel + CLAHE beta=2.0)
@@ -139,9 +138,7 @@ def main():
                 
     # Aggregate statistics per stage
     res_df = pd.DataFrame(results)
-    print("\n" + "="*65)
-    print("EMPERICAL BIOMARKER DISCRIMINATION SUMMARY BY STAGE")
-    print("="*65)
+    print("\nEmpirical Biomarker Discrimination Summary by Stage:")
     summary = res_df.groupby("stage")[["VD (%)", "VLD", "Df"]].agg(["mean", "std"])
     print(summary)
 

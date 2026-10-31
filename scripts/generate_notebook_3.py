@@ -1,6 +1,5 @@
 """
 Generates Notebook 3: Topological Graph Construction & Quantitative Vasculometry
-================================================================================
 Constructs an anatomical vascular graph G = (V, E) from the 1-pixel skeleton S(x, y):
 1. Crossing Number (Cn) junction & tip parsing
 2. Branch-level geodesic edge tracing & Arc-Chord Tortuosity (tau) extraction
@@ -66,8 +65,8 @@ plt.rcParams['font.sans-serif'] = 'DejaVu Sans'
 plt.rcParams['axes.edgecolor'] = '#333333'
 plt.rcParams['axes.linewidth'] = 0.8
 
-print(f"✓ Core DIP & Graph Libraries loaded successfully.")
-print(f"✓ PyTorch Version: {torch.__version__} | Device: CPU")
+print(f"[OK] Core DIP & Graph Libraries loaded successfully.")
+print(f"[OK] PyTorch Version: {torch.__version__} | Device: CPU")
 """))
 
 # Cell 2: Dataset Discovery & Path Setup
@@ -149,7 +148,7 @@ cells.append(nbf.v4.new_code_cell(r"""def extract_vessel_skeleton(filename: str,
     
     return img_resized, green_clahe, clean_vessels, skel, edt, fov_mask
 
-print("✓ End-to-end DIP vessel segmentation and skeletonization pipeline compiled.")
+print("[OK] End-to-end DIP vessel segmentation and skeletonization pipeline compiled.")
 """))
 
 # Cell 4: Module 2 Markdown (Topological Crossing Number Parsing)
@@ -424,7 +423,7 @@ axes[3].axis('off')
 plt.tight_layout()
 plt.show()
 
-print("✓ Interactive anatomical graph overlay generated successfully.")
+print("[OK] Interactive anatomical graph overlay generated successfully.")
 """))
 
 # Cell 10: Module 5 Markdown (Multi-Stage Clinical Graph Progression)
@@ -570,7 +569,7 @@ display(df_pyg_summary)
 # Save serialized dataset to disk
 export_path = os.path.join(base_dir, "dataset", "retinal_graphs_sample.pt")
 torch.save(pyg_dataset, export_path)
-print(f"\n✓ Successfully exported PyTorch Geometric graph dataset to: {export_path}")
+print(f"\n[OK] Successfully exported PyTorch Geometric graph dataset to: {export_path}")
 """))
 
 # Cell 14: Conclusion & Handoff to GNN
