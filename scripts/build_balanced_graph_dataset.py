@@ -255,15 +255,6 @@ def extract_heterogeneous_graph(img_bgr: np.ndarray, stage_label: int, filename:
         min(max_tau, 20.0) / 5.0  # Max branch tortuosity
     ], dtype=torch.float).unsqueeze(0)
     
-    pyg_data = Data(
-        x=x_enriched,
-        edge_index=e_i,
-        edge_attr=e_a,
-        global_biomarkers=global_biomarkers,
-        y=torch.tensor([stage_label], dtype=torch.long),
-        y_bin=torch.tensor([0 if stage_label == 0 else 1], dtype=torch.long)
-    )
-    
     meta = {
         "filename": filename,
         "stage": stage_label,
@@ -278,7 +269,14 @@ def extract_heterogeneous_graph(img_bgr: np.ndarray, stage_label: int, filename:
         "max_tau": round(max_tau, 4)
     }
     
-    return pyg_data, meta
+    graph_dict = {
+        "x": x_enriched.numpy(),
+        "edge_index": e_i.numpy(),
+        "edge_attr": e_a.numpy(),
+        "global_biomarkers": global_biomarkers.numpy(),
+        "stage": int(stage_label)
+    }
+    return graph_dict, meta
 
 def process_single_task(task_tuple):
     img_path, stage_label, aug_mode, orig_filename = task_tuple
@@ -346,7 +344,15 @@ def build_heterogeneous_dataset(csv_path="dataset/train_dr_5stage.csv", target_p
             res = f.result()
             completed += 1
             if res is not None:
-                pyg_data, meta = res
+                g_dict, meta = res
+                pyg_data = Data(
+                    x=torch.from_numpy(g_dict["x"]),
+                    edge_index=torch.from_numpy(g_dict["edge_index"]),
+                    edge_attr=torch.from_numpy(g_dict["edge_attr"]),
+                    global_biomarkers=torch.from_numpy(g_dict["global_biomarkers"]),
+                    y=torch.tensor([g_dict["stage"]], dtype=torch.long),
+                    y_bin=torch.tensor([0 if g_dict["stage"] == 0 else 1], dtype=torch.long)
+                )
                 stg = meta["stage"]
                 if len(extracted[stg]) < target_per_stage:
                     extracted[stg].append(pyg_data)
