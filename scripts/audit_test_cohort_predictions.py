@@ -35,23 +35,29 @@ from skimage.morphology import disk, skeletonize
 from skimage.filters import frangi
 
 class VasculoGATv2(nn.Module):
-    def __init__(self, in_channels=6, edge_dim=3, hidden_dim=32, num_classes=5, heads=4, dropout=0.25):
+    def __init__(self, in_channels=6, edge_dim=3, hidden_dim=32, global_dim=7, num_classes=5, heads=4, dropout=0.25):
         super().__init__()
         self.conv1 = GATv2Conv(in_channels, hidden_dim, heads=heads, edge_dim=edge_dim, concat=True)
         self.conv2 = GATv2Conv(hidden_dim * heads, hidden_dim, heads=1, edge_dim=edge_dim, concat=False)
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Sequential(
-            nn.Linear(hidden_dim * 2, 64),
+            nn.Linear(hidden_dim * 2 + global_dim, 64),
             nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(64, num_classes)
         )
         
-    def forward(self, x, edge_index, edge_attr, batch):
+    def forward(self, x, edge_index, edge_attr, global_biomarkers, batch):
         x = F.elu(self.conv1(x, edge_index, edge_attr=edge_attr))
         x = self.dropout(x)
         x = F.elu(self.conv2(x, edge_index, edge_attr=edge_attr))
-        graph_repr = torch.cat([global_mean_pool(x, batch), global_max_pool(x, batch)], dim=-1)
+        mean_p = global_mean_pool(x, batch)
+        max_p = global_max_pool(x, batch)
+        if global_biomarkers.dim() == 1:
+            global_biomarkers = global_biomarkers.unsqueeze(0)
+        elif global_biomarkers.dim() == 3:
+            global_biomarkers = global_biomarkers.squeeze(1)
+        graph_repr = torch.cat([mean_p, max_p, global_biomarkers], dim=-1)
         return self.classifier(graph_repr)
 worker_mc = None
 worker_bin = None
@@ -101,7 +107,6 @@ def extract_and_predict_single(task_tuple):
         if stats[l, cv2.CC_STAT_AREA] >= 25:
             clean[lbls == l] = 1
             
-    # Phase 3: Zhang-Suen Thinning
     skel = skeletonize(clean > 0, method="zhang").astype(np.uint8)
     skel_pts = np.argwhere(skel > 0)
     if len(skel_pts) < 100:
@@ -110,6 +115,30 @@ def extract_and_predict_single(task_tuple):
     vd = (clean.sum() / fov_area) * 100.0
     vld = skel.sum() / fov_area
     edt = ndi.distance_transform_edt(clean)
+    
+    # Lesion Detection (Microaneurysms + Hard Exudates)
+    red = img_resized[:, :, 2]
+    blue = img_resized[:, :, 0]
+    v_dil = cv2.dilate(clean, disk(3))
+    green_smooth = cv2.GaussianBlur(green, (5, 5), 1.0)
+    b_top = black_tophat(green_smooth, disk(6)) * fov * (1 - v_dil)
+    ma_bin = (b_top > 25).astype(np.uint8)
+    n_ma, _, stats_ma, _ = cv2.connectedComponentsWithStats(ma_bin)
+    num_ma = sum(1 for i in range(1, n_ma) if 3 <= stats_ma[i, cv2.CC_STAT_AREA] <= 50)
+    
+    od_cand = (clahe > np.percentile(clahe[fov > 0], 99.2)).astype(np.uint8) * fov
+    n_od, lbls_od, stats_od, _ = cv2.connectedComponentsWithStats(od_cand)
+    od_mask = np.zeros_like(fov)
+    if n_od > 1:
+        largest = 1 + np.argmax(stats_od[1:, cv2.CC_STAT_AREA])
+        if stats_od[largest, cv2.CC_STAT_AREA] >= 200:
+            od_mask = cv2.dilate((lbls_od == largest).astype(np.uint8), disk(30))
+            
+    w_top = white_tophat(clahe, disk(9)) * fov * (1 - od_mask) * (1 - v_dil)
+    yellow = np.logical_and.reduce([red > 140, green > 110, (red.astype(int) - blue.astype(int)) > 50]).astype(np.uint8)
+    ex_bin = ((w_top * yellow) > 25).astype(np.uint8)
+    n_ex, _, stats_ex, _ = cv2.connectedComponentsWithStats(ex_bin)
+    num_ex = sum(1 for i in range(1, n_ex) if 6 <= stats_ex[i, cv2.CC_STAT_AREA] <= 150)
     
     # Crossing Number Node Extraction
     pad = np.pad(skel, 1, mode="constant")
@@ -242,17 +271,25 @@ def extract_and_predict_single(task_tuple):
     tortuosities = [d["tortuosity"] for _, _, d in G.edges(data=True)]
     mean_tau = float(np.mean(tortuosities)) if tortuosities else 1.0
     max_tau = float(np.max(tortuosities)) if tortuosities else 1.0
-    # Run neural inference directly inside worker process (eliminates PyTorch tensor IPC)
+    global_biomarkers = torch.tensor([
+        vd / 10.0,
+        vld * 50.0,
+        1.40,
+        min(num_ma, 200) / 50.0,
+        min(num_ex, 300) / 50.0,
+        mean_tau,
+        min(max_tau, 20.0) / 5.0
+    ], dtype=torch.float).unsqueeze(0)
+    
     with torch.no_grad():
-        logits_mc = worker_mc(x_enriched, e_i, e_a, batch_t)
+        logits_mc = worker_mc(x_enriched, e_i, e_a, global_biomarkers, batch_t)
         probs_mc = F.softmax(logits_mc, dim=-1).squeeze().numpy()
         pred_mc = int(probs_mc.argmax())
         conf_mc = float(probs_mc[pred_mc])
         
-        logits_bin = worker_bin(x_enriched, e_i, e_a, batch_t)
+        logits_bin = worker_bin(x_enriched, e_i, e_a, global_biomarkers, batch_t)
         probs_bin = F.softmax(logits_bin, dim=-1).squeeze().numpy()
         pred_bin = int(probs_bin.argmax())
-        
     true_bin = 0 if true_stage == 0 else 1
     is_exact = (pred_mc == true_stage)
     is_adjacent = (abs(pred_mc - true_stage) <= 1)

@@ -31,19 +31,19 @@ from torch_geometric.nn import GATv2Conv, global_mean_pool, global_max_pool
 from torch_geometric.data import Data
 
 class VasculoGATv2(nn.Module):
-    def __init__(self, in_channels=6, edge_dim=3, hidden_dim=32, num_classes=5, heads=4, dropout=0.25):
+    def __init__(self, in_channels=6, edge_dim=3, hidden_dim=32, global_dim=7, num_classes=5, heads=4, dropout=0.25):
         super().__init__()
         self.conv1 = GATv2Conv(in_channels, hidden_dim, heads=heads, edge_dim=edge_dim, concat=True)
         self.conv2 = GATv2Conv(hidden_dim * heads, hidden_dim, heads=1, edge_dim=edge_dim, concat=False)
         self.dropout = nn.Dropout(dropout)
         self.classifier = nn.Sequential(
-            nn.Linear(hidden_dim * 2, 64),
+            nn.Linear(hidden_dim * 2 + global_dim, 64),
             nn.ReLU(),
             nn.Dropout(dropout),
             nn.Linear(64, num_classes)
         )
         
-    def forward(self, x, edge_index, edge_attr, batch, return_attention=False):
+    def forward(self, x, edge_index, edge_attr, global_biomarkers, batch, return_attention=False):
         if return_attention:
             x, (edge_index_1, alpha_1) = self.conv1(x, edge_index, edge_attr=edge_attr, return_attention_weights=True)
         else:
@@ -59,13 +59,17 @@ class VasculoGATv2(nn.Module):
         
         mean_p = global_mean_pool(x, batch)
         max_p = global_max_pool(x, batch)
-        graph_repr = torch.cat([mean_p, max_p], dim=-1)
+        if global_biomarkers.dim() == 1:
+            global_biomarkers = global_biomarkers.unsqueeze(0)
+        elif global_biomarkers.dim() == 3:
+            global_biomarkers = global_biomarkers.squeeze(1)
+            
+        graph_repr = torch.cat([mean_p, max_p, global_biomarkers], dim=-1)
         logits = self.classifier(graph_repr)
         
         if return_attention:
             return logits, edge_index_2, alpha_2
         return logits
-
 def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     # 1. Resolve Path
     if os.path.exists(image_input):
@@ -99,6 +103,13 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     fov = cv2.erode((gray > 18).astype(np.uint8), disk(8))
     fov_pixels = int(fov.sum())
     
+    gray = cv2.cvtColor(img_resized, cv2.COLOR_BGR2GRAY)
+    green = img_resized[:, :, 1]
+    red = img_resized[:, :, 2]
+    blue = img_resized[:, :, 0]
+    fov = cv2.erode((gray > 18).astype(np.uint8), disk(8))
+    fov_pixels = int(fov.sum())
+    
     # Optical Restoration
     clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(green)
     print(f"[Step 2/5] Optical Restoration: Green Channel isolated, CLAHE (beta=2.0) applied.")
@@ -120,8 +131,29 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
     vessel_area_density = (clean_vessels.sum() / fov_pixels) * 100.0
     vessel_length_density = skel.sum() / fov_pixels
     
-    print(f"[Step 3/5] Segmentation Complete: VD = {vessel_area_density:.2f}% (Normal ~4-8%), VLD = {vessel_length_density:.4f}")
+    # Lesion Extraction
+    v_dil = cv2.dilate(clean_vessels, disk(3))
+    green_smooth = cv2.GaussianBlur(green, (5, 5), 1.0)
+    b_top = black_tophat(green_smooth, disk(6)) * fov * (1 - v_dil)
+    ma_bin = (b_top > 25).astype(np.uint8)
+    n_ma, _, stats_ma, _ = cv2.connectedComponentsWithStats(ma_bin)
+    num_ma = sum(1 for i in range(1, n_ma) if 3 <= stats_ma[i, cv2.CC_STAT_AREA] <= 50)
     
+    od_cand = (clahe > np.percentile(clahe[fov > 0], 99.2)).astype(np.uint8) * fov
+    n_od, lbls_od, stats_od, _ = cv2.connectedComponentsWithStats(od_cand)
+    od_mask = np.zeros_like(fov)
+    if n_od > 1:
+        largest = 1 + np.argmax(stats_od[1:, cv2.CC_STAT_AREA])
+        if stats_od[largest, cv2.CC_STAT_AREA] >= 200:
+            od_mask = cv2.dilate((lbls_od == largest).astype(np.uint8), disk(30))
+            
+    w_top = white_tophat(clahe, disk(9)) * fov * (1 - od_mask) * (1 - v_dil)
+    yellow = np.logical_and.reduce([red > 140, green > 110, (red.astype(int) - blue.astype(int)) > 50]).astype(np.uint8)
+    ex_bin = ((w_top * yellow) > 25).astype(np.uint8)
+    n_ex, _, stats_ex, _ = cv2.connectedComponentsWithStats(ex_bin)
+    num_ex = sum(1 for i in range(1, n_ex) if 6 <= stats_ex[i, cv2.CC_STAT_AREA] <= 150)
+    
+    print(f"[Step 3/5] Segmentation Complete: VD = {vessel_area_density:.2f}% | MA Count = {num_ma} | EX Count = {num_ex}")
     # Crossing Number Parsing
     skel_pts = np.argwhere(skel > 0)
     pad = np.pad(skel, 1, mode="constant")
@@ -273,18 +305,26 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
         print(f"           Loaded trained binary screening weights: {binary_weights}")
     binary_model.eval()
     
+    global_biomarkers = torch.tensor([
+        vessel_area_density / 10.0,
+        vessel_length_density * 50.0,
+        1.40,
+        min(num_ma, 200) / 50.0,
+        min(num_ex, 300) / 50.0,
+        mean_tau,
+        min(max_tau, 20.0) / 5.0
+    ], dtype=torch.float).unsqueeze(0)
+    
     batch_idx = torch.zeros(N, dtype=torch.long)
     with torch.no_grad():
-        logits, attn_edge_idx, attn_weights = gat_model(x_enriched, edge_index_tensor, edge_attr_tensor, batch_idx, return_attention=True)
+        logits, attn_edge_idx, attn_weights = gat_model(x_enriched, edge_index_tensor, edge_attr_tensor, global_biomarkers, batch_idx, return_attention=True)
         probs = F.softmax(logits, dim=-1).squeeze().cpu().numpy()
         pred_stage = int(probs.argmax())
         
-        bin_logits = binary_model(x_enriched, edge_index_tensor, edge_attr_tensor, batch_idx)
+        bin_logits = binary_model(x_enriched, edge_index_tensor, edge_attr_tensor, global_biomarkers, batch_idx)
         bin_probs = F.softmax(bin_logits, dim=-1).squeeze().cpu().numpy()
         pred_bin = int(bin_probs.argmax())
         alpha_scalar = attn_weights.mean(dim=-1).cpu().numpy()
-        
-    edge_index_np = attn_edge_idx.cpu().numpy()
     alpha_norm = (alpha_scalar - alpha_scalar.min()) / (alpha_scalar.max() - alpha_scalar.min() + 1e-10)
     
     stage_names = [
@@ -360,8 +400,9 @@ def run_diagnostic_inspection(image_input: str, save_fig_path: str = None):
                 if len(top_branches) == 3:
                     break
     print(f"  Vessel Area Density (VD): {vessel_area_density:.2f}% (Healthy Ref: 4.0 - 8.0% | Ischemic Drop: < 3.2%)")
+    print(f"  Microaneurysms Detected:  {num_ma} (Dark Lesions via Black Top-Hat)")
+    print(f"  Hard Exudates Detected:   {num_ex} (Bright Lesions via White Top-Hat)")
     print(f"  Max Branch Tortuosity:    {max_tau:.4f} ({'Pathological Corkscrews Present' if max_tau > 3.0 else 'Normal Gentle Curves'})")
-    print("  Top Attributed Pathological Branches (Neural Explainability):")
     for rank, (u_n, v_n, a_w, b_tau, b_cal, b_len) in enumerate(top_branches, 1):
         print(f"    #{rank}: Branch ({u_n} <-> {v_n}) | Attention: {a_w:.4f} | Tortuosity: {b_tau:.2f} | Caliber: {b_cal:.1f}px")
     print(f"  Analysis Latency:         {time.time() - t0:.2f} seconds on CPU\n")
