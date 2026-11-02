@@ -31,7 +31,7 @@ import torch.nn.functional as F
 from torch_geometric.nn import GATv2Conv, global_mean_pool, global_max_pool
 from torch_geometric.data import Data
 import scipy.ndimage as ndi
-from skimage.morphology import disk, skeletonize
+from skimage.morphology import disk, skeletonize, white_tophat, black_tophat
 from skimage.filters import frangi
 
 class VasculoGATv2(nn.Module):
