@@ -14,9 +14,7 @@ dataset/preprocessed_images/
 *.zip
 *.tar.gz
 *.rar
-*.pth
 diagnostic_result_*.png
-*.pt
 
 # Dataset CSVs (Large raw metadata)
 dataset/full_df.csv
