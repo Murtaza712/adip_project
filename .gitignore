@@ -14,6 +14,7 @@ dataset/preprocessed_images/
 *.zip
 *.tar.gz
 *.rar
+diagnostic_result_*.png
 
 # Dataset CSVs (Large raw metadata)
 dataset/full_df.csv
@@ -22,3 +23,12 @@ dataset/data.xlsx
 # Mac/OS Artifacts
 .DS_Store
 Thumbs.db
+
+# LaTeX Build Artifacts
+*.aux
+*.log
+*.out
+*.nav
+*.snm
+*.toc
+*.synctex.gz
