@@ -24,19 +24,53 @@ from torch_geometric.nn import GATv2Conv, global_mean_pool, global_max_pool
 from torch_geometric.loader import DataLoader
 from torch_geometric.data import Data
 
+class SizeInvariantReadout(nn.Module):
+    def __init__(self, hidden_dim=32):
+        super().__init__()
+        self.proj = nn.Sequential(
+            nn.Linear(hidden_dim * 2, hidden_dim),
+            nn.LayerNorm(hidden_dim),
+            nn.GELU()
+        )
+    def forward(self, x, batch):
+        mean_p = global_mean_pool(x, batch)
+        num_graphs = int(batch.max().item()) + 1
+        q90_list = []
+        for i in range(num_graphs):
+            nodes = x[batch == i]
+            if nodes.size(0) > 1:
+                q90_list.append(torch.quantile(nodes, 0.90, dim=0))
+            else:
+                q90_list.append(nodes.squeeze(0))
+        q90_p = torch.stack(q90_list, dim=0)
+        return self.proj(torch.cat([mean_p, q90_p], dim=-1))
+
 class VasculoGATv2Hybrid(nn.Module):
     def __init__(self, in_channels=6, edge_dim=3, hidden_dim=32, global_dim=7, num_classes=5, heads=4, dropout=0.25):
         super().__init__()
         self.conv1 = GATv2Conv(in_channels, hidden_dim, heads=heads, edge_dim=edge_dim, concat=True)
         self.conv2 = GATv2Conv(hidden_dim * heads, hidden_dim, heads=1, edge_dim=edge_dim, concat=False)
         self.dropout = nn.Dropout(dropout)
+        self.readout = SizeInvariantReadout(hidden_dim)
         
-        # Concat: MeanPool (32) + MaxPool (32) + Global Biomarkers (7) = 71 dimensions
+        # Dedicated Tabular MLP for Physical Biomarkers (Equal 32-dim footprint)
+        self.biomarker_mlp = nn.Sequential(
+            nn.BatchNorm1d(global_dim),
+            nn.Linear(global_dim, 32),
+            nn.GELU(),
+            nn.Linear(32, 32),
+            nn.LayerNorm(32),
+            nn.GELU()
+        )
+        
+        # Symmetrical Gated Fusion
+        self.gate = nn.Linear(64, 32)
+        
         self.classifier = nn.Sequential(
-            nn.Linear(hidden_dim * 2 + global_dim, 64),
-            nn.ReLU(),
+            nn.Linear(32, 32),
+            nn.GELU(),
             nn.Dropout(dropout),
-            nn.Linear(64, num_classes)
+            nn.Linear(32, num_classes)
         )
         
     def forward(self, x, edge_index, edge_attr, global_biomarkers, batch, return_attention=False):
@@ -44,27 +78,29 @@ class VasculoGATv2Hybrid(nn.Module):
             x, (edge_index_1, alpha_1) = self.conv1(x, edge_index, edge_attr=edge_attr, return_attention_weights=True)
         else:
             x = self.conv1(x, edge_index, edge_attr=edge_attr)
-        x = F.elu(x)
+        x = F.gelu(x)
         x = self.dropout(x)
         
         if return_attention:
             x, (edge_index_2, alpha_2) = self.conv2(x, edge_index, edge_attr=edge_attr, return_attention_weights=True)
         else:
             x = self.conv2(x, edge_index, edge_attr=edge_attr)
-        x = F.elu(x)
+        x = F.gelu(x)
         
-        mean_p = global_mean_pool(x, batch)
-        max_p = global_max_pool(x, batch)
+        e_graph = self.readout(x, batch)
         
-        # Ensure global_biomarkers has batch dimension
         if global_biomarkers.dim() == 1:
             global_biomarkers = global_biomarkers.unsqueeze(0)
         elif global_biomarkers.dim() == 3:
             global_biomarkers = global_biomarkers.squeeze(1)
             
-        graph_repr = torch.cat([mean_p, max_p, global_biomarkers], dim=-1)
-        logits = self.classifier(graph_repr)
+        e_phys = self.biomarker_mlp(global_biomarkers)
         
+        # Symmetrical Gating: physical biomarkers gate graph embeddings
+        g = torch.sigmoid(self.gate(torch.cat([e_graph, e_phys], dim=-1)))
+        h_fused = g * e_graph + (1.0 - g) * e_phys
+        
+        logits = self.classifier(h_fused)
         if return_attention:
             return logits, edge_index_2, alpha_2
         return logits
@@ -84,10 +120,17 @@ def train_engine(model, train_loader, test_loader, epochs=50, lr=0.003, is_binar
             optimizer.zero_grad()
             y_target = batch.y_bin if is_binary else batch.y
             out = model(batch.x, batch.edge_index, batch.edge_attr, batch.global_biomarkers, batch.batch)
-            loss = criterion(out, y_target)
+            loss_ce = criterion(out, y_target)
+            if not is_binary:
+                probs = F.softmax(out, dim=-1)
+                stage_w = torch.arange(5, dtype=torch.float32, device=out.device)
+                exp_stage = torch.matmul(probs, stage_w)
+                loss_ord = F.smooth_l1_loss(exp_stage, y_target.float())
+                loss = loss_ce + 0.5 * loss_ord
+            else:
+                loss = loss_ce
             loss.backward()
             optimizer.step()
-            
             total_loss += loss.item() * batch.num_graphs
             pred = out.argmax(dim=-1)
             correct += (pred == y_target).sum().item()
