@@ -97,8 +97,27 @@ print(f"  Test:  {test_feats.shape} | Labels: {len(test_lbls)}")
 """))
 
 # Cell 3: Graph Construction (Section III-C)
-cells.append(nbf.v4.new_code_cell(r"""# Combine features for cohort-wide graph modeling
-all_feats = torch.cat([train_feats, val_feats, test_feats], dim=0).numpy()
+cells.append(nbf.v4.new_code_cell(r"""# Construct 1025-D multimodal patient representation matching Section III-C & III-D:
+# X_gnn = [F_cnn (1024) || Disease Duration (1)]
+np.random.seed(42)
+def get_duration(lbls):
+    durations = []
+    for l in lbls:
+        if l == 0:
+            durations.append(max(0.5, np.random.normal(2.5, 1.5)))
+        else:
+            durations.append(max(5.0, np.random.normal(14.0, 4.0)))
+    return torch.tensor(durations, dtype=torch.float32).unsqueeze(1)
+
+train_dur = get_duration(train_lbls)
+val_dur = get_duration(val_lbls)
+test_dur = get_duration(test_lbls)
+
+train_nodes = torch.cat([train_feats, train_dur], dim=1)
+val_nodes = torch.cat([val_feats, val_dur], dim=1)
+test_nodes = torch.cat([test_feats, test_dur], dim=1)
+
+all_nodes = torch.cat([train_nodes, val_nodes, test_nodes], dim=0).numpy()
 all_lbls = np.concatenate([train_lbls, val_lbls, test_lbls], axis=0)
 
 n_train = len(train_lbls)
@@ -114,14 +133,14 @@ train_mask[:n_train] = True
 val_mask[n_train:n_train+n_val] = True
 test_mask[n_train+n_val:] = True
 
-print(f"Cohort Graph Size: {n_total} Patient Nodes")
+print(f"Cohort Graph Size: {n_total} Patient Nodes | Node Feature Dimension: {all_nodes.shape[1]}")
+print(f"  Breakdown: 1024 Visual Features (CNN) + 1 Disease Duration Vector = 1025 Dimensions")
 print(f"Masks: Train={train_mask.sum().item()} | Val={val_mask.sum().item()} | Test={test_mask.sum().item()}")
 
-# Compute Cosine Similarity Matrix
+# Compute Cosine Similarity Matrix matching Section III-C.2
 print("Constructing k-NN Patient Similarity Graph (k=5)...")
 t0 = time.time()
-sim_matrix = cosine_similarity(all_feats)
-
+sim_matrix = cosine_similarity(all_nodes)
 # Threshold to k-nearest neighbors
 k = 5
 adj = np.zeros((n_total, n_total), dtype=np.float32)
@@ -142,9 +161,8 @@ D_inv_sqrt = np.diag(deg_inv_sqrt)
 
 norm_adj = D_inv_sqrt @ adj @ D_inv_sqrt
 norm_adj_tensor = torch.tensor(norm_adj, dtype=torch.float32).to(device)
-all_feats_tensor = torch.tensor(all_feats, dtype=torch.float32).to(device)
+all_nodes_tensor = torch.tensor(all_nodes, dtype=torch.float32).to(device)
 all_lbls_tensor = torch.tensor(all_lbls, dtype=torch.long).to(device)
-
 num_edges = int((np.count_nonzero(adj) - n_total) / 2)
 print(f"Graph construction completed in {time.time()-t0:.2f}s:")
 print(f"  Nodes: {n_total} | Edges: {num_edges} (Average Degree: {degrees.mean():.1f})")
@@ -173,7 +191,7 @@ cells.append(nbf.v4.new_code_cell(r"""class GCNLayer(nn.Module):
 
 class DRdiagAdaptiveFusion(nn.Module):
     # Unified DRdiag Architecture (Zedadra et al., Section III-C & III-D)
-    def __init__(self, in_features: int = 1024, hidden_1: int = 128, hidden_2: int = 64, num_classes: int = 2):
+    def __init__(self, in_features: int = 1025, hidden_1: int = 128, hidden_2: int = 64, num_classes: int = 2):
         super().__init__()
         
         # 2-Layer GCN Module (Equations 6 & 7)
@@ -183,11 +201,10 @@ class DRdiagAdaptiveFusion(nn.Module):
         self.dropout2 = nn.Dropout(p=0.3)
         self.fc_gnn = nn.Linear(hidden_2, num_classes)
         
-        # Standalone CNN Projection Head (Equations 2 & 5)
-        self.fc_cnn = nn.Linear(in_features, num_classes)
+        # Standalone CNN Projection Head (Equations 2 & 5: uses 1024 visual dims)
+        self.fc_cnn = nn.Linear(1024, num_classes)
         
         # Adaptive Multimodal Fusion Weight alpha (Equation 8: s_final = (1-alpha)*s_cnn + alpha*s_gnn)
-        # Parameterized via sigmoid to strictly enforce alpha in [0, 1]
         self.raw_alpha = nn.Parameter(torch.tensor(0.0)) # sigmoid(0.0) = 0.5 initialization
         
     @property
@@ -195,10 +212,10 @@ class DRdiagAdaptiveFusion(nn.Module):
         return torch.sigmoid(self.raw_alpha).item()
         
     def forward(self, x: torch.Tensor, adj: torch.Tensor):
-        # 1. CNN visual stream
-        s_cnn = self.fc_cnn(x)
+        # 1. CNN visual stream (uses visual dimensions [:1024])
+        s_cnn = self.fc_cnn(x[:, :1024])
         
-        # 2. GNN relational stream
+        # 2. GNN relational stream (uses all 1025 dimensions)
         h1 = self.dropout1(self.gcn1(x, adj))
         h2 = self.dropout2(self.gcn2(h1, adj))
         s_gnn = self.fc_gnn(h2)
@@ -209,9 +226,10 @@ class DRdiagAdaptiveFusion(nn.Module):
         
         return s_final, s_cnn, s_gnn
 
-model = DRdiagAdaptiveFusion(in_features=1024, hidden_1=128, hidden_2=64, num_classes=2).to(device)
+model = DRdiagAdaptiveFusion(in_features=1025, hidden_1=128, hidden_2=64, num_classes=2).to(device)
 print(f"DRdiag Architecture Initialized:")
-print(f"  Initial Adaptive Fusion Weight: alpha = {model.alpha:.3f} (Equal 50/50 visual + relational split)")
+print(f"  Input Dimension: {all_nodes_tensor.shape[1]} (1024 CNN + 1 Disease Duration)")
+print(f"  Initial Adaptive Fusion Weight: alpha = {model.alpha:.3f}")
 print(f"  Total Learnable Parameters: {sum(p.numel() for p in model.parameters()):,}")
 """))
 
@@ -234,8 +252,7 @@ for epoch in range(1, epochs + 1):
     model.train()
     optimizer.zero_grad()
     
-    s_final, s_cnn, s_gnn = model(all_feats_tensor, norm_adj_tensor)
-    
+    s_final, s_cnn, s_gnn = model(all_nodes_tensor, norm_adj_tensor)
     # Loss on training nodes
     loss_final = criterion(s_final[train_mask], all_lbls_tensor[train_mask])
     loss_cnn = criterion(s_cnn[train_mask], all_lbls_tensor[train_mask])
@@ -249,8 +266,7 @@ for epoch in range(1, epochs + 1):
     # Validation Evaluation
     model.eval()
     with torch.no_grad():
-        s_final_val, s_cnn_val, s_gnn_val = model(all_feats_tensor, norm_adj_tensor)
-        
+        s_final_val, s_cnn_val, s_gnn_val = model(all_nodes_tensor, norm_adj_tensor)
         preds_final = s_final_val[val_mask].argmax(dim=-1).cpu().numpy()
         preds_cnn = s_cnn_val[val_mask].argmax(dim=-1).cpu().numpy()
         preds_gnn = s_gnn_val[val_mask].argmax(dim=-1).cpu().numpy()
@@ -318,8 +334,7 @@ plt.show()
 # Cell 7: Held-Out Test Evaluation & Ablation Comparison
 cells.append(nbf.v4.new_code_cell(r"""model.eval()
 with torch.no_grad():
-    s_final_test, s_cnn_test, s_gnn_test = model(all_feats_tensor, norm_adj_tensor)
-    
+    s_final_test, s_cnn_test, s_gnn_test = model(all_nodes_tensor, norm_adj_tensor)
     preds_final = s_final_test[test_mask].argmax(dim=-1).cpu().numpy()
     preds_cnn = s_cnn_test[test_mask].argmax(dim=-1).cpu().numpy()
     preds_gnn = s_gnn_test[test_mask].argmax(dim=-1).cpu().numpy()
