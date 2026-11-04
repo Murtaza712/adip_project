@@ -11,6 +11,7 @@ __pycache__/
 # Large Datasets & Raw Image Archives (Do NOT push to GitHub)
 dataset/ODIR-5K/
 dataset/preprocessed_images/
+02_Paper_Replication_Zedadra2025/dataset/
 *.zip
 *.tar.gz
 *.rar
