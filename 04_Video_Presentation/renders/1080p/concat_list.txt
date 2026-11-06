@@ -1,0 +1,6 @@
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene1Intro.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene2CNN.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene3Node.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene4Graph.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene5Fusion.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/1080p/Scene6Critique.mp4'

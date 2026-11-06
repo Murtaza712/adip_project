@@ -1,0 +1,6 @@
+file 'Scene1Intro.mp4'
+file 'Scene2CNN.mp4'
+file 'Scene3Node.mp4'
+file 'Scene4Graph.mp4'
+file 'Scene5Fusion.mp4'
+file 'Scene6Critique.mp4'

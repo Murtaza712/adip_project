@@ -1,0 +1,7 @@
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene1Title.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene2Fundus.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene3FOV.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene4Grid.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene5Crops.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene6Classifiers.mp4'
+file '/home/faraz/Projects/adip/04_Video_Presentation/renders/region_panel_1080p/Scene7Metrics.mp4'
