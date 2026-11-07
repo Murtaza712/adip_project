@@ -28,6 +28,14 @@ MODELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "mod
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
+# Default feature prefix and input dim (overridable via CLI)
+DEFAULT_FEAT_PREFIX = "sector_features"
+DEFAULT_IN_DIM = 1024
+
+# Globals (set from CLI in main)
+FEAT_PREFIX = DEFAULT_FEAT_PREFIX
+IN_DIM = DEFAULT_IN_DIM
+
 
 class SectorBagDataset(Dataset):
     def __init__(self, records):
@@ -89,11 +97,11 @@ def make_model(pool, in_dim=1024):
 
 
 def load_split(name):
-    path = os.path.join(MODELS_DIR, f"sector_features_{name}.pt")
+    path = os.path.join(MODELS_DIR, f"{FEAT_PREFIX}_{name}.pt")
     return torch.load(path, weights_only=False)
 
 
-def train_one(pool, epochs, lr, batch, device, patience=8):
+def train_one(pool, epochs, lr, batch, device, in_dim=1024, patience=8):
     tr = load_split("train")
     va = load_split("val")
     te = load_split("test")
@@ -106,7 +114,7 @@ def train_one(pool, epochs, lr, batch, device, patience=8):
     pos = ys.sum(); neg = len(ys) - pos
     pos_weight = torch.tensor(neg / max(pos, 1), device=device, dtype=torch.float32)
 
-    model = make_model(pool).to(device)
+    model = make_model(pool, in_dim=in_dim).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)
     crit = nn.BCEWithLogitsLoss(pos_weight=pos_weight)
@@ -186,11 +194,17 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--device", default=None)
+    ap.add_argument("--in-dim", type=int, default=DEFAULT_IN_DIM, help="sector embedding dim (1024 for DenseNet, 384 for DINOv3)")
+    ap.add_argument("--feat-prefix", default=DEFAULT_FEAT_PREFIX, help="feature file prefix (sector_features or sector_features_dinov3)")
     args = ap.parse_args()
 
+    global FEAT_PREFIX, IN_DIM
+    FEAT_PREFIX = args.feat_prefix
+    IN_DIM = args.in_dim
+
     device = torch.device(args.device) if args.device else (torch.device("cuda") if torch.cuda.is_available() else torch.device("cpu"))
-    pass
-    train_one(args.pool, args.epochs, args.lr, args.batch, device)
+    print(f"Device: {device}  pool={args.pool}  in_dim={IN_DIM}  feat_prefix={FEAT_PREFIX}")
+    train_one(args.pool, args.epochs, args.lr, args.batch, device, in_dim=IN_DIM)
 
 
 if __name__ == "__main__":
