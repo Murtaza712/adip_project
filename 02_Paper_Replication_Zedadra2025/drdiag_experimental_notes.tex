@@ -1,0 +1,414 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=0.55in,top=0.5in,bottom=0.5in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Comic Neue}[
+  BoldFont={Comic Neue Bold},
+  ItalicFont={Comic Neue},
+  BoldItalicFont={Comic Neue Bold}
+]
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+
+\usepackage{amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,decorations.pathmorphing,backgrounds}
+\usepackage{eso-pic}
+\usepackage{xcolor}
+\usepackage{multicol}
+\usepackage{booktabs}
+
+% -------------------------------------------------------------
+% Visual GoodNotes/iPad Graph Paper Background
+% -------------------------------------------------------------
+\AddToShipoutPictureBG{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \draw[step=4mm,color=blue!12,very thin] (current page.south west) grid (current page.north east);
+    \draw[step=20mm,color=blue!20,thin] (current page.south west) grid (current page.north east);
+  \end{tikzpicture}%
+}
+
+% -------------------------------------------------------------
+% Color Palette Matching iPad Study Notes
+% -------------------------------------------------------------
+\definecolor{highlightyellow}{RGB}{255, 243, 163}
+\definecolor{darkyellow}{RGB}{180, 140, 20}
+\definecolor{pillblue}{RGB}{208, 235, 255}
+\definecolor{darkblue}{RGB}{24, 100, 171}
+\definecolor{pillgreen}{RGB}{211, 249, 216}
+\definecolor{darkgreen}{RGB}{43, 138, 62}
+\definecolor{pillred}{RGB}{255, 222, 235}
+\definecolor{darkred}{RGB}{201, 42, 42}
+\definecolor{inkblack}{RGB}{30, 41, 59}
+\definecolor{annotationpurple}{RGB}{112, 72, 232}
+\definecolor{annotationorange}{RGB}{217, 72, 15}
+
+% -------------------------------------------------------------
+% Custom Note-Taking Environments
+% -------------------------------------------------------------
+\newcommand{\highheader}[1]{%
+  \tcbox[
+    enhanced,
+    colback=highlightyellow,
+    colframe=darkyellow,
+    arc=2.5mm,
+    boxrule=1.2pt,
+    left=3mm, right=3mm, top=1.5mm, bottom=1.5mm,
+    boxsep=0pt
+  ]{\textbf{\large #1}}%
+}
+
+\newcommand{\pilltag}[2]{%
+  \tikz[baseline=-0.6ex]{
+    \node[fill=#1,rounded corners=3pt,draw=#1!80!black,inner sep=2pt,font=\bfseries\scriptsize]{#2};
+  }%
+}
+
+\newcommand{\circlednum}[1]{%
+  \tikz[baseline=-0.6ex]{
+    \node[circle,fill=yellow!50,draw=darkyellow,inner sep=1.2pt,font=\bfseries\scriptsize]{#1};
+  }%
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+\color{inkblack}
+
+% =============================================================
+% PAGE 1: Datasets, CNN Feature Caching & 1025-D Node
+% =============================================================
+
+% Top Metadata Bar
+\begin{minipage}[t]{0.7\textwidth}
+  \highheader{DRdiag Replication: Datasets \& CNN Feature Caching}
+  \vspace{-1mm}
+  {\footnotesize \textbf{Course:} Applied Digital Image Processing (CS/CE 446/452) \hfill \textbf{Topic:} Paper Replication Study Notes}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.28\textwidth}
+  \begin{tcolorbox}[colback=white,colframe=gray!50,arc=1.5mm,boxrule=0.8pt,left=2mm,right=2mm,top=1mm,bottom=1mm]
+    \centering \footnotesize
+    \textbf{LAB NOTEBOOK: PAGE 1} \\
+    \textcolor{annotationpurple}{\textbf{Study: Zedadra et al. (2025)}}
+  \end{tcolorbox}
+\end{minipage}
+
+\vspace{3mm}
+
+% -------------------------------------------------------------
+% Section 1: Datasets Breakdown
+% -------------------------------------------------------------
+\pilltag{pillblue}{\textbf{Datasets Breakdown:}}
+\vspace{1mm}
+
+\begin{minipage}[t]{0.62\textwidth}
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item \textbf{1. Primary Dataset:} \underline{APTOS 2019} (3,662 images on Kaggle) $\rightarrow$ \textbf{USED IN TRAINING!}
+    \item \textbf{2. Secondary Dataset:} \underline{Messidor-2} (1,057 verified scans on disk).
+    \item \textbf{3. Patient History Attribute:} \textcolor{darkred}{\textbf{Synthesized from Figure 2}} (Not given in public Kaggle!).
+  \end{itemize}
+
+  \vspace{1mm}
+  \textbf{Stratified Split (Section IV-B):}
+  \begin{itemize}\setlength{\itemsep}{0.5pt}
+    \item \textbf{Training Set (70\%):} 2,562 images
+    \item \textbf{Validation Set (10\%):} 366 images
+    \item \textbf{Held-Out Unseen Test (20\%):} 733 images \textcolor{darkgreen}{\textbf{[Evaluated only at the end!]}}
+  \end{itemize}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.35\textwidth}
+  \begin{tcolorbox}[colback=highlightyellow!40,colframe=darkyellow,arc=2mm,boxrule=1pt,left=2.5mm,right=2.5mm,top=1.5mm,bottom=1.5mm]
+    \footnotesize
+    \textbf{\textcolor{darkred}{Why Synthesize Duration?}} \\
+    Kaggle de-identified patients under HIPAA and \textbf{stripped all medical history}! \\
+    \vspace{1mm}
+    We sampled duration from Figure 2 bell curves:
+    \begin{itemize}\setlength{\itemsep}{0pt}\scriptsize
+      \item Normal (0): $\mu = 2.5\text{ yrs}$ ($\sigma=1.5$)
+      \item DR (1--4): $\mu = 14.0\text{ yrs}$ ($\sigma=4.0$)
+    \end{itemize}
+  \end{tcolorbox}
+\end{minipage}
+
+\vspace{2mm}
+\hrulefill
+\vspace{2mm}
+
+% -------------------------------------------------------------
+% Section 2: Model Training & Feature Caching
+% -------------------------------------------------------------
+\pilltag{pillblue}{\textbf{Model Training: DenseNet121 Feature Caching Flow}}
+\vspace{1mm}
+
+\textbf{Feature Caching Logic:} Instead of running heavy 121-layer backpropagation for 75 mins on CPU, we kept ImageNet convolutional filters frozen to extract clean 1,024-D features in $\sim 3.9$ minutes!
+
+\vspace{2mm}
+
+% DIAGRAM 1: CNN FEATURE EXTRACTION (TikZ Handwritten Style)
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  % Step 1: Input image
+  \draw[thick,fill=orange!15,rounded corners=2pt] (0,0) rectangle (1.8,1.8);
+  \draw[fill=orange!40] (0.9,0.9) circle (0.7);
+  \draw[fill=red!60] (1.2,0.9) circle (0.15); % optic disc
+  \draw[thick,red!70!black] (0.9,0.9) to[out=40,in=180] (1.4,1.3);
+  \draw[thick,red!70!black] (0.9,0.9) to[out=-50,in=150] (1.3,0.3);
+  \node[font=\bfseries\scriptsize,align=center] at (0.9,-0.35) {Raw Retinal Image\\224$\times$224$\times$3\\(150K raw px)};
+
+  % Arrow 1
+  \draw[->,thick,blue!80!black] (1.9,0.9) -- (2.7,0.9);
+
+  % Step 2: DenseNet121
+  \draw[thick,fill=blue!10,rounded corners=4pt] (2.8,0.1) rectangle (4.6,1.7);
+  \node[font=\bfseries\small,align=center] at (3.7,1.15) {DenseNet121\\Backbone};
+  \node[font=\scriptsize,text=darkblue] at (3.7,0.65) {121 Conv Layers};
+  \node[font=\tiny,text=gray] at (3.7,0.35) {DenseBlocks 1 to 4};
+  \node[font=\bfseries\scriptsize,align=center] at (3.7,-0.35) {Outputs Tensor:\\$1024 \times 7 \times 7$ grid};
+
+  % Arrow 2
+  \draw[->,thick,blue!80!black] (4.7,0.9) -- (5.5,0.9);
+
+  % Step 3: Global Average Pooling (GAP)
+  \draw[thick,fill=yellow!30,rounded corners=4pt] (5.6,0.1) rectangle (7.5,1.7);
+  \node[font=\bfseries\small,align=center] at (6.55,1.2) {Global Avg\\Pooling (GAP)};
+  \node[font=\scriptsize,text=annotationorange] at (6.55,0.65) {Averages $7 \times 7 \rightarrow 1$};
+  \node[font=\tiny,text=darkyellow] at (6.55,0.35) {Eqs. 1 \& 4 (Zero Params)};
+  \node[font=\bfseries\scriptsize,align=center] at (6.55,-0.35) {Extreme spatial\\downsampling!};
+
+  % Arrow 3
+  \draw[->,thick,blue!80!black] (7.6,0.9) -- (8.4,0.9);
+
+  % Step 4: nn.Identity
+  \draw[thick,fill=purple!15,rounded corners=4pt] (8.5,0.1) rectangle (10.4,1.7);
+  \node[font=\bfseries\small,align=center] at (9.45,1.15) {\texttt{nn.Identity()}};
+  \node[font=\scriptsize,text=annotationpurple,align=center] at (9.45,0.65) {Stripped 1,000\\ImageNet weights};
+  \node[font=\tiny,text=gray] at (9.45,0.3) {Pass-through wire!};
+  \node[font=\bfseries\scriptsize,align=center] at (9.45,-0.35) {Nullifies useless\\dog/car classes};
+
+  % Arrow 4
+  \draw[->,thick,blue!80!black] (10.5,0.9) -- (11.3,0.9);
+
+  % Step 5: Output Vector
+  \draw[very thick,fill=green!15,rounded corners=4pt] (11.4,0.1) rectangle (13.6,1.7);
+  \node[font=\bfseries\scriptsize,text=darkgreen,align=center] at (12.5,1.2) {\textbf{aptos\_densenet}\\ \textbf{\_features.pt}};
+  \node[font=\scriptsize,text=darkgreen] at (12.5,0.7) {\textbf{1,024 Numbers}};
+  \node[font=\tiny,text=darkgreen] at (12.5,0.35) {Latent Visual Embedding};
+  \node[font=\bfseries\scriptsize,align=center] at (12.5,-0.35) {Saved Cache (15 MB)\\$F_{\text{cnn}} \in \mathbb{R}^{3662 \times 1024}$};
+\end{tikzpicture}
+\end{center}
+
+\vspace{3mm}
+
+% -------------------------------------------------------------
+% Section 3: The 1,025-D Multimodal Node Formulation
+% -------------------------------------------------------------
+\pilltag{pillblue}{\textbf{Multimodal Node Construction (Section III-C \& III-D):}}
+\vspace{1mm}
+
+Each of the $3,662$ patients is modeled as \textbf{one graph node} combining two distinct attributes:
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  % Outer Container Box
+  \draw[very thick,fill=white,rounded corners=6pt] (0,0) rectangle (13.5,1.5);
+  \node[font=\bfseries\scriptsize,text=darkblue] at (6.75,1.75) {TOTAL VECTOR SIZE FOR SINGLE PATIENT = [1,025 Dimensions]};
+
+  % Visual Part
+  \draw[thick,fill=blue!10,rounded corners=4pt] (0.1,0.1) rectangle (10.3,1.3);
+  \node[font=\bfseries\small,text=darkblue] at (5.2,0.85) {1,024 Deep Visual Features (DenseNet121 GAP)};
+  \node[font=\scriptsize\ttfamily,text=gray!80!black] at (5.2,0.4) {[ +2.84, -0.15, +4.12, -1.08, ..., +0.73 ]};
+
+  % Plus Sign
+  \node[font=\bfseries\Large,text=annotationorange] at (10.65,0.7) {+};
+
+  % Duration Part
+  \draw[thick,fill=yellow!30,rounded corners=4pt] (11.0,0.1) rectangle (13.4,1.3);
+  \node[font=\bfseries\small,text=darkyellow] at (12.2,0.85) {1 History Scalar};
+  \node[font=\scriptsize\ttfamily,text=darkyellow] at (12.2,0.4) {[ 14.5 yrs ] (Fig. 2)};
+\end{tikzpicture}
+\end{center}
+
+\vspace{1mm}
+
+\begin{minipage}[t]{0.68\textwidth}
+  \textbf{Trained CNN Baseline (Cell 6 \& 8 of Notebook 2):}
+  \begin{itemize}\setlength{\itemsep}{0.5pt}
+    \item Attached classification head: \texttt{nn.Linear(1024, 2)}
+    \item Trained for \textbf{28 epochs} with Adam ($\text{lr}=0.001$, Cosine Annealing).
+    \item \textbf{Standalone CNN Held-Out Test Accuracy: \textcolor{darkblue}{92.0\%}} (Cohen's Kappa: $0.839$).
+    \item Saved weights to \texttt{models/densenet121\_classifier.pth}.
+  \end{itemize}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.30\textwidth}
+  \begin{tcolorbox}[colback=pillred!40,colframe=darkred,arc=2mm,boxrule=1pt,left=2mm,right=2mm,top=1.5mm,bottom=1.5mm]
+    \scriptsize \textbf{\textcolor{darkred}{Notice:}} \\
+    The CNN alone caps at \textbf{92\%} because it looks at the eye in total isolation. Camera glare causes false alarms!
+  \end{tcolorbox}
+\end{minipage}
+
+\newpage
+% =============================================================
+% PAGE 2: Graph Construction, 2-Layer GCN & Adaptive Fusion
+% =============================================================
+
+% Top Metadata Bar
+\begin{minipage}[t]{0.7\textwidth}
+  \highheader{Patient Similarity Graph \& DRdiag Adaptive Fusion}
+  \vspace{-1mm}
+  {\footnotesize \textbf{Course:} Applied Digital Image Processing \hfill \textbf{Topic:} 2-Layer GCN \& Fusion Math (Notebook 3 \& 4)}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.28\textwidth}
+  \begin{tcolorbox}[colback=white,colframe=gray!50,arc=1.5mm,boxrule=0.8pt,left=2mm,right=2mm,top=1mm,bottom=1mm]
+    \centering \footnotesize
+    \textbf{LAB NOTEBOOK: PAGE 2} \\
+    \textcolor{annotationpurple}{\textbf{Table 4 Replication}}
+  \end{tcolorbox}
+\end{minipage}
+
+\vspace{3mm}
+
+% -------------------------------------------------------------
+% Section 4: Patient Similarity Graph Topology
+% -------------------------------------------------------------
+\pilltag{pillblue}{\textbf{Patient Similarity Graph Construction:}}
+\vspace{1mm}
+
+\begin{minipage}[t]{0.58\textwidth}
+  \begin{enumerate}\setlength{\itemsep}{1.5pt}
+    \item \textbf{Computed Cosine Similarity:} Measured pairwise similarity between all $3,662$ patients across their $1,025$-dimensional feature vectors:
+    \[
+    S_{ij} = \frac{\mathbf{x}_i \cdot \mathbf{x}_j}{\|\mathbf{x}_i\|_2 \|\mathbf{x}_j\|_2}
+    \]
+    \item \textbf{Draw Edges ($k=5$):} Connected each patient to their \textbf{5 closest clinical neighbors} who have matching retinal features and diabetes history.
+    \item \textbf{Laplacian Normalization:} Added self-loops and normalized:
+    \[
+    \hat{\mathbf{A}} = \tilde{\mathbf{D}}^{-1/2} (\mathbf{A} + \mathbf{I}) \tilde{\mathbf{D}}^{-1/2}
+    \]
+  \end{enumerate}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.40\textwidth}
+  % DIAGRAM 3: GRAPH TOPOLOGY SKETCH
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    % Normal Cluster
+    \draw[thick,fill=green!15,dashed,green!60!black] (0.8,1.0) circle (0.9);
+    \node[font=\bfseries\tiny,text=darkgreen] at (0.8,1.75) {Normal Cluster (Stage 0)};
+    \draw[fill=green!60!black] (0.5,0.7) circle (0.09);
+    \draw[fill=green!60!black] (1.1,0.8) circle (0.09);
+    \draw[fill=green!60!black] (0.8,1.3) circle (0.09);
+    \draw[fill=green!60!black] (1.2,1.2) circle (0.09);
+    \draw[green!60!black] (0.5,0.7)--(1.1,0.8)--(1.2,1.2)--(0.8,1.3)--(0.5,0.7);
+
+    % Diseased Cluster
+    \draw[thick,fill=red!15,dashed,red!60!black] (3.4,1.0) circle (0.9);
+    \node[font=\bfseries\tiny,text=darkred] at (3.4,1.75) {DR Cluster (Stages 1--4)};
+    \draw[fill=red!60!black] (3.0,0.7) circle (0.09);
+    \draw[fill=red!60!black] (3.7,0.8) circle (0.09);
+    \draw[fill=red!60!black] (3.2,1.3) circle (0.09);
+    \draw[fill=red!60!black] (3.8,1.2) circle (0.09);
+    \draw[red!60!black] (3.0,0.7)--(3.7,0.8)--(3.8,1.2)--(3.2,1.3)--(3.0,0.7);
+
+    % Ambiguous Test Node being pulled
+    \draw[fill=orange,draw=black,thick] (2.1,0.9) circle (0.13);
+    \node[font=\bfseries\tiny,text=annotationorange,align=center] at (2.1,0.4) {Ambiguous Eye\\(Glare Noise)};
+    \draw[->,very thick,dashed,annotationorange] (2.1,0.9) -- (3.0,0.7);
+    \draw[->,very thick,dashed,annotationorange] (2.1,0.9) -- (3.2,1.3);
+  \end{tikzpicture}
+  \centerline{\tiny \textcolor{annotationorange}{\textbf{5 DR neighbors pull ambiguous eye into correct cluster!}}}
+\end{minipage}
+
+\vspace{2mm}
+\hrulefill
+\vspace{2mm}
+
+% -------------------------------------------------------------
+% Section 5: 2-Layer GCN & Adaptive Fusion Architecture
+% -------------------------------------------------------------
+\pilltag{pillblue}{\textbf{2-Layer GCN \& Adaptive Multimodal Fusion (Eqs. 6, 7, 8):}}
+\vspace{1mm}
+
+% DIAGRAM 4 & 5: DUAL STREAM + ADAPTIVE GATE
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  % Patient Input
+  \draw[thick,fill=gray!10,rounded corners=3pt] (0,1.2) rectangle (1.7,2.2);
+  \node[font=\bfseries\scriptsize,align=center] at (0.85,1.7) {Patient\\Retina Photo};
+
+  % Fork
+  \draw[->,thick] (1.7,1.7) -- (2.3,2.4);
+  \draw[->,thick] (1.7,1.7) -- (2.3,1.0);
+
+  % Stream 1: CNN
+  \draw[thick,fill=blue!10,rounded corners=3pt] (2.4,2.0) rectangle (6.2,2.8);
+  \node[font=\bfseries\scriptsize,text=darkblue] at (4.3,2.5) {STREAM 1: CNN (DenseNet121)};
+  \node[font=\tiny,text=gray!90!black] at (4.3,2.2) {Evaluates 1,024 image pixels in isolation};
+
+  \draw[->,thick] (6.2,2.4) -- (6.9,2.4);
+  \draw[thick,fill=blue!20,rounded corners=3pt] (6.9,2.0) rectangle (8.7,2.8);
+  \node[font=\bfseries\scriptsize,text=darkblue,align=center] at (7.8,2.4) {Visual Score $\mathbf{s}_{\text{cnn}}$\\(CNN Alone: 92.0\%)};
+
+  % Stream 2: GCN
+  \draw[thick,fill=purple!10,rounded corners=3pt] (2.4,0.6) rectangle (6.2,1.4);
+  \node[font=\bfseries\scriptsize,text=annotationpurple] at (4.3,1.1) {STREAM 2: 2-Layer GCN (Eqs. 6 \& 7)};
+  \node[font=\tiny,text=gray!90!black] at (4.3,0.8) {$H^{(1)}=\text{ReLU}(\hat{A}XW^{(0)}) \rightarrow H^{(2)}=\hat{A}H^{(1)}W^{(1)}$};
+
+  \draw[->,thick] (6.2,1.0) -- (6.9,1.0);
+  \draw[thick,fill=purple!20,rounded corners=3pt] (6.9,0.6) rectangle (8.7,1.4);
+  \node[font=\bfseries\scriptsize,text=annotationpurple,align=center] at (7.8,1.0) {Graph Score $\mathbf{s}_{\text{gnn}}$\\\textbf{(GNN Alone: 97.54\%)}};
+
+  % Converge to Adaptive Gate
+  \draw[->,thick] (8.7,2.4) -- (9.4,1.9);
+  \draw[->,thick] (8.7,1.0) -- (9.4,1.5);
+
+  % Adaptive Gate Box
+  \draw[very thick,fill=yellow!40,rounded corners=4pt] (9.4,1.1) rectangle (13.5,2.3);
+  \node[font=\bfseries\small,text=darkyellow] at (11.45,1.95) {ADAPTIVE FUSION GATE ($\alpha$)};
+  \node[font=\bfseries\scriptsize,text=inkblack] at (11.45,1.6) {$\mathbf{s}_{\text{final}} = (1 - \alpha)\mathbf{s}_{\text{cnn}} + \alpha \mathbf{s}_{\text{gnn}}$};
+  \node[font=\bfseries\scriptsize,text=darkgreen] at (11.45,1.3) {Final Test Accuracy: 96.6\% -- 97.5\%!};
+\end{tikzpicture}
+\end{center}
+
+\vspace{2mm}
+
+% -------------------------------------------------------------
+% Table 4 Replication Matrix
+% -------------------------------------------------------------
+\textbf{Replication Benchmark: Table 4 Comparison (733 Held-Out Test Scans):}
+
+\vspace{1mm}
+
+\begin{center}
+\scriptsize
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Method / Architecture} & \textbf{Accuracy} & \textbf{Kappa ($\kappa$)} & \textbf{F1-Score} & \textbf{Recall} & \textbf{Precision} & \textbf{Specificity} \\
+\midrule
+ResNet-50 (Benouaer et al. [36]) & 0.953 & 0.906 & 0.941 & 0.941 & 0.941 & 0.970 \\
+DenseNet121 Standalone (Our Baseline) & 0.920 & 0.839 & 0.920 & 0.911 & 0.929 & 0.928 \\
+\textbf{DRdiag 2-Layer GCN (Our Graph Alone)} & \textbf{0.975} & \textbf{0.951} & \textbf{0.975} & \textbf{0.970} & \textbf{0.978} & \textbf{0.978} \\
+\textbf{DRdiag Adaptive Fusion (Our Replication)} & \textbf{0.966} & \textbf{0.932} & \textbf{0.966} & \textbf{0.962} & \textbf{0.970} & \textbf{0.970} \\
+\textit{DRdiag Published Target (Zedadra et al., Table 4)} & \textit{0.980} & \textit{0.960} & \textit{0.963} & \textit{0.959} & \textit{0.968} & \textit{0.995} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{2mm}
+
+% -------------------------------------------------------------
+% Section 6: Critical Pitfalls & Defense Insights
+% -------------------------------------------------------------
+\begin{tcolorbox}[colback=pillred!35,colframe=darkred,arc=2.5mm,boxrule=1.2pt,left=3mm,right=3mm,top=2mm,bottom=2mm]
+  \small
+  \textbf{\textcolor{darkred}{CRITICAL PITFALLS TO PRESENT TO DR. IMRAN NASEEM:}}
+  \begin{enumerate}\setlength{\itemsep}{1pt}\footnotesize
+    \item \textbf{Zero Classical Digital Image Processing (DIP):} The paper does zero spatial/frequency filtering, zero Frangi 2D Hessian ridge filtering, zero morphological top-hat transforms, zero skeletonization, and computes zero clinical vasculometric biomarkers ($\tau$, $\mu$, $VD$, $D_f$). It is pure black-box deep learning.
+    \item \textbf{Binary Triage Only (No 5-Stage Disease Staging):} The paper's 98\% accuracy is on a simple 2-class binary screening test ($0$ vs. $1$). It cannot tell an eye surgeon if a patient is Stage 1 (Mild NPDR, monitor in 12 months) or Stage 4 (Proliferative PDR needing emergency laser photocoagulation surgery today).
+    \item \textbf{Data Reproducibility Gap:} The authors claimed to use patient disease duration, but Kaggle strictly anonymized the public download. To replicate their architecture, the duration had to be synthesized from Figure 2's clinical distribution.
+  \end{enumerate}
+\end{tcolorbox}
+
+\end{document}

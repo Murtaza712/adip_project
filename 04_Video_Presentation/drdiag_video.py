@@ -29,15 +29,21 @@ DATASET_ROOT = os.path.normpath(
 
 STAGE_DIRS = {0: "No_DR", 1: "Mild", 2: "Moderate", 3: "Severe", 4: "Proliferate_DR"}
 STAGE_LABELS = {
-    0: "Stage 0 — Normal",
-    1: "Stage 1 — Mild NPDR",
-    2: "Stage 2 — Moderate NPDR",
-    3: "Stage 3 — Severe NPDR",
-    4: "Stage 4 — Proliferative DR",
+    0: "Stage 0: Normal",
+    1: "Stage 1: Mild NPDR",
+    2: "Stage 2: Moderate NPDR",
+    3: "Stage 3: Severe NPDR",
+    4: "Stage 4: Proliferative DR",
 }
 
 
 def fundus_image(stage: int, index: int = 0, height: float = 3.0):
+    # Fixed hero image — best proportions of the available scans
+    hero = os.path.join(DATASET_ROOT, "No_DR", "00cc2b75cddd.png")
+    if os.path.exists(hero):
+        img = m.ImageMobject(hero)
+        img.scale_to_fit_height(height)
+        return img
     folder = os.path.join(DATASET_ROOT, STAGE_DIRS[stage])
     files = sorted(f for f in os.listdir(folder) if f.endswith(".png"))
     path = os.path.join(folder, files[index % len(files)])
@@ -89,7 +95,7 @@ AKW = dict(stroke_width=2.2, color=m.GREY_B,
 class Scene1Intro(m.Scene):
     def construct(self):
         # Title
-        ttl = title_text("DRdiag — Multimodal Graph Neural Network")
+        ttl = title_text("DRdiag: Multimodal Graph Neural Network")
         sub = small("Zedadra et al. (2025)  ·  Paper Replication Deep-Dive")
         sub.next_to(ttl, m.DOWN, buff=0.3)
         self.play(m.Write(ttl), run_time=1.4)
@@ -100,7 +106,7 @@ class Scene1Intro(m.Scene):
         # Real fundus image
         img = fundus_image(stage=0, index=2, height=3.0)
         img.to_edge(m.LEFT, buff=0.9)
-        cap = small("APTOS 2019 — Stage 0  Normal Control")
+        cap = small("APTOS 2019: Stage 0  Normal Control")
         cap.next_to(img, m.DOWN, buff=0.2)
         self.play(m.FadeIn(img), m.Write(cap))
         self.wait(0.4)
@@ -157,14 +163,14 @@ class Scene1Intro(m.Scene):
 # SCENE 2 — DenseNet121 Feature Caching & nn.Identity()
 class Scene2CNN(m.Scene):
     def construct(self):
-        ttl = title_text("CNN Feature Caching — DenseNet121")
+        ttl = title_text("CNN Feature Caching: DenseNet121")
         ttl.to_edge(m.UP, buff=0.4)
         self.play(m.Write(ttl))
 
         # Real fundus scan on the left (matching Scene 1 layout)
         img = fundus_image(stage=2, index=0, height=3.0)
         img.to_edge(m.LEFT, buff=0.8).shift(m.DOWN * 0.2)
-        cap = small("APTOS 2019 — Stage 2 (Moderate DR)\n224 × 224 × 3 (150,528 px)")
+        cap = small("APTOS 2019 fundus scan\n224 × 224 × 3 (150,528 px)")
         cap.next_to(img, m.DOWN, buff=0.2)
         self.play(m.FadeIn(img), m.Write(cap))
 
@@ -204,13 +210,13 @@ class Scene2CNN(m.Scene):
         dv = divider().to_edge(m.DOWN, buff=1.4)
         self.play(m.Create(dv))
 
-        result = body("Standalone CNN Baseline  →  92.0% Accuracy  |  κ = 0.839",
+        result = body("CNN Branch (jointly trained in fusion)  →  91.95%  |  κ = 0.839",
                       font_size=19)
         result.next_to(dv, m.DOWN, buff=0.25)
         self.play(m.Write(result))
 
         limit = small(
-            "CNN evaluates every scan in isolation — camera glare causes false positives",
+            "CNN evaluates every scan in isolation: camera glare causes false positives",
             font_size=15
         ).set_color(AMBER)
         limit.next_to(result, m.DOWN, buff=0.2)
@@ -222,14 +228,14 @@ class Scene2CNN(m.Scene):
 # SCENE 3 — The 1,025-D Multimodal Patient Node
 class Scene3Node(m.Scene):
     def construct(self):
-        ttl = title_text("The Multimodal Patient Node  —  ℝ¹⁰²⁵")
+        ttl = title_text("The Multimodal Patient Node: ℝ¹⁰²⁵")
         ttl.to_edge(m.UP, buff=0.4)
         self.play(m.Write(ttl))
 
         # Real patient fundus scan on the left (matching Scene 1 standard)
         img = fundus_image(stage=1, index=3, height=3.0)
         img.to_edge(m.LEFT, buff=0.8).shift(m.DOWN * 0.2)
-        cap = small("Patient Retina Scan\n(Mild NPDR with Glare)", font_size=15).set_color(AMBER)
+        cap = small("Patient Retina Scan\n(224 × 224 × 3 · duration synthesized)", font_size=15).set_color(AMBER)
         cap.next_to(img, m.DOWN, buff=0.2)
         self.play(m.FadeIn(img), m.Write(cap))
 
@@ -268,7 +274,7 @@ class Scene3Node(m.Scene):
         dv = divider().to_edge(m.DOWN, buff=1.4)
         self.play(m.Create(dv))
 
-        result = body("Standalone CNN Baseline  →  92.0% Accuracy (Misclassified due to camera glare)",
+        result = body("CNN Branch observed in isolation  →  91.95%  (camera glare causes isolated errors)",
                       font_size=18).set_color(AMBER)
         result.next_to(dv, m.DOWN, buff=0.25)
         need = small("Collective graph context is required to correct isolated vision errors",
@@ -283,7 +289,7 @@ class Scene3Node(m.Scene):
 # SCENE 4 — Patient Similarity Graph (k-NN Manifold)
 class Scene4Graph(m.Scene):
     def construct(self):
-        ttl = title_text("Patient Similarity Graph  —  k = 5 Nearest Neighbors", font_size=31)
+        ttl = title_text("Patient Similarity Graph: k = 5 Nearest Neighbors", font_size=31)
         ttl.to_edge(m.UP, buff=0.35)
         self.play(m.Write(ttl))
 
@@ -356,7 +362,7 @@ class Scene4Graph(m.Scene):
             12, m.LEFT * 3.8 + m.DOWN * 0.75, 1.2, GREEN, "Normal Cluster (Stage 0)"
         )
         dr_b, dr_nodes, dr_edges, dr_lbl, dr_pts = create_patient_cluster(
-            14, m.RIGHT * 2.8 + m.DOWN * 0.75, 1.3, RED, "DR Cluster (Stages 1–4)"
+            14, m.RIGHT * 2.8 + m.DOWN * 0.75, 1.3, RED, "DR Cluster (Stages 1-4)"
         )
 
         # Animate clusters appearing with their graph structure
@@ -468,13 +474,13 @@ class Scene5Fusion(m.Scene):
         cnn_title = m.Text("Stream 1: DenseNet121 Backbone", font_size=17, weight=m.BOLD, color=BLUE)
         cnn_sub   = m.Text("Visual features in isolation", font_size=15, color=m.GREY_B).next_to(cnn_title, m.DOWN, buff=0.08, aligned_edge=m.LEFT)
         cnn = m.VGroup(cnn_title, cnn_sub).next_to(img, m.RIGHT, buff=0.9).shift(m.UP * 1.5)
-        cnn_score = small("s_cnn = 92.0%", font_size=16).next_to(cnn, m.RIGHT, buff=0.35)
+        cnn_score = small("s_cnn = 91.95%", font_size=16).next_to(cnn, m.RIGHT, buff=0.35)
 
         # Stream 2 — GCN (pure text, NO enclosing box)
         gcn_title = m.Text("Stream 2: 2-Layer GCN", font_size=17, weight=m.BOLD, color=PURPLE)
         gcn_sub   = m.Text("Propagates collective patient graph consensus", font_size=15, color=m.GREY_B).next_to(gcn_title, m.DOWN, buff=0.08, aligned_edge=m.LEFT)
         gcn = m.VGroup(gcn_title, gcn_sub).next_to(img, m.RIGHT, buff=0.9).shift(m.DOWN * 1.1)
-        gcn_score = small("s_gnn = 97.54%", font_size=16).set_color(GREEN).next_to(gcn, m.RIGHT, buff=0.35)
+        gcn_score = small("s_gnn = 97.68%", font_size=16).set_color(GREEN).next_to(gcn, m.RIGHT, buff=0.35)
 
         a1 = m.Arrow(img.get_right() + m.UP * 0.75, cnn.get_left(), **AKW)
         a2 = m.Arrow(img.get_right() + m.DOWN * 0.35, gcn.get_left(), **AKW)
@@ -526,9 +532,9 @@ class Scene5Fusion(m.Scene):
         board_title.shift(m.UP * 2.0)
 
         table_rows = [
-            ("CNN Standalone (DenseNet121)", "92.0%", "0.839", m.WHITE),
-            ("DRdiag 2-Layer GCN (Graph Alone)", "97.54%", "0.951", GREEN),
-            ("DRdiag Adaptive Fusion (α)", "96.6–97.5%", "0.932–0.951", GREEN),
+            ("CNN Branch (Jointly Trained)", "91.95%", "0.839", m.WHITE),
+            ("DRdiag 2-Layer GCN (Graph Alone)", "97.68%", "0.9536", GREEN),
+            ("DRdiag Adaptive Fusion (α)", "96.59%", "0.932", GREEN),
             ("Zedadra et al. Target (Table 4)", "98.0%", "0.960", AMBER),
         ]
 
@@ -564,82 +570,35 @@ class Scene5Fusion(m.Scene):
         self.play(*[m.FadeOut(mob) for mob in self.mobjects])
 
 
-# SCENE 6 — Research Critique & The Binary Illusion
+# SCENE 6 — Pitfalls of the Paper's Approach
 class Scene6Critique(m.Scene):
     def construct(self):
-        ttl = title_text("Critical Pitfalls of Zedadra et al. (2025)")
+        ttl = title_text("Pitfalls")
         ttl.to_edge(m.UP, buff=0.4)
         self.play(m.Write(ttl))
-
-        # Critique 1
-        c1 = m.Text("1.  Zero Classical Image Processing",
-                     font_size=27, weight=m.BOLD, color=m.WHITE)
-        c1.shift(m.UP * 2.0 + m.LEFT * 1.5)
-        c1_body = body(
-            "No spatial filtering, no Frangi vessel extraction,\n"
-            "no skeletonization, no fractal biomarkers.\n"
-            "Pure black-box deep learning end-to-end."
-        ).next_to(c1, m.DOWN, aligned_edge=m.LEFT, buff=0.2)
-        self.play(m.Write(c1))
-        self.play(m.FadeIn(c1_body, shift=m.UP * 0.1))
         self.wait(0.8)
 
-        # Critique 2
-        dv = divider(width=6.0).next_to(c1_body, m.DOWN, buff=0.45,
-                                        aligned_edge=m.LEFT)
-        self.play(m.Create(dv))
+        # Three simple points, centered under the title
+        points = m.VGroup(
+            m.Text("1.  Binary only: normal vs. any DR", font_size=21, color=m.LIGHT_GREY),
+            m.Text("no 5-stage severity grading", font_size=17, color=m.GREY_B).shift(m.RIGHT * 0.3),
+            m.Text("2.  Nothing novel in the CNN branch", font_size=21, color=m.LIGHT_GREY),
+            m.Text("off-the-shelf DenseNet121 + cache: the graph is the only unique part", font_size=17, color=m.GREY_B).shift(m.RIGHT * 0.3),
+            m.Text("3.  Zero classical image processing", font_size=21, color=m.LIGHT_GREY),
+            m.Text("no FoV masking, no vessel extraction, no lesion detection", font_size=17, color=m.GREY_B).shift(m.RIGHT * 0.3),
+        ).arrange(m.DOWN, buff=0.16)
+        points.move_to(m.ORIGIN).shift(m.UP * 0.5)
 
-        c2 = m.Text("2.  The Binary Illusion — 98% is not what it seems",
-                     font_size=24, weight=m.BOLD, color=AMBER)
-        c2.next_to(dv, m.DOWN, buff=0.35).to_edge(m.LEFT, buff=1.0)
-        self.play(m.Write(c2))
+        for p in points:
+            self.play(m.FadeIn(p, shift=m.RIGHT * 0.1), run_time=0.4)
 
-        bar_grp = m.VGroup(
-            m.Rectangle(width=4.5, height=0.5, fill_color=GREEN, fill_opacity=0.85, stroke_width=0),
-            m.Rectangle(width=1.5, height=0.5, fill_color=RED,   fill_opacity=0.85, stroke_width=0),
-        ).arrange(m.RIGHT, buff=0).next_to(c2, m.DOWN, buff=0.3, aligned_edge=m.LEFT)
+        self.wait(1.2)
 
-        bar_note = small("Normal (Stage 0)  vs.  Any DR (Stages 1–4)   →   98.0% Accuracy", font_size=15).set_color(m.GREY_B)
-        bar_note.next_to(bar_grp, m.DOWN, buff=0.2, aligned_edge=m.LEFT)
+        # Bridge to Part 2
+        bridge = m.Text("Our direction: classical spatial decomposition + learned features: Region-Panel",
+                        font_size=20, weight=m.BOLD, color=GREEN)
+        bridge.to_edge(m.DOWN, buff=0.9)
+        self.play(m.Write(bridge))
 
-        self.play(m.GrowFromEdge(bar_grp[0], m.LEFT),
-                  m.GrowFromEdge(bar_grp[1], m.RIGHT), run_time=0.8)
-        self.play(m.Write(bar_note))
-        self.wait(0.6)
-
-        gap_txt = small("Real clinical need: 5-stage fine-grained classification",
-                        font_size=15).set_color(AMBER)
-        gap_txt.next_to(bar_note, m.DOWN, buff=0.5, aligned_edge=m.LEFT)
-        self.play(m.Write(gap_txt))
-        self.wait(1.0)
-
-        # Transition to 5-stage reality
-        self.play(*[m.FadeOut(mob) for mob in self.mobjects])
-
-        ttl2 = title_text("5-Stage Reality vs. Binary Shortcut")
-        ttl2.to_edge(m.UP, buff=0.4)
-        self.play(m.Write(ttl2))
-
-        stage_colors = [GREEN, "#84CC16", AMBER, "#F97316", RED]
-        thumbs = m.VGroup()
-        for i in range(5):
-            img = fundus_image(stage=i, index=5, height=1.9)
-            lbl = small(STAGE_LABELS[i]).set_color(stage_colors[i]).scale(0.8)
-            thumbs.add(m.VGroup(img, lbl).arrange(m.DOWN, buff=0.2))
-
-        thumbs.arrange(m.RIGHT, buff=0.3).shift(m.DOWN * 0.1)
-        for thumb in thumbs:
-            self.play(m.FadeIn(thumb, shift=m.UP * 0.2), run_time=0.45)
-        self.wait(0.6)
-
-        result = body("5-Stage Exact Match:  ~28%     Adjacent ±1:  ~60%").set_color(AMBER)
-        result.to_edge(m.DOWN, buff=0.9)
-        self.play(m.Write(result))
-
-        moe_note = small(
-            "This gap motivates our novel contribution: Graph-Gated Mixture of Experts"
-        ).set_color(m.GREY_B)
-        moe_note.next_to(result, m.DOWN, buff=0.3)
-        self.play(m.Write(moe_note))
         self.wait(3.5)
         self.play(*[m.FadeOut(mob) for mob in self.mobjects])

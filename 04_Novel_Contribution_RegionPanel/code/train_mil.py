@@ -88,11 +88,35 @@ class AttentionMIL(nn.Module):
         return self.cls(z).squeeze(-1), a
 
 
+class GlobalLocalMaxPoolMIL(nn.Module):
+    """Combines the 9 local ETDRS sector crops (Max-Pool MIL) with the global full-retina embedding."""
+    def __init__(self, in_dim=1024, hidden=256):
+        super().__init__()
+        self.sec_enc = nn.Sequential(nn.Linear(in_dim, hidden), nn.GELU(), nn.Dropout(0.2))
+        self.glob_enc = nn.Sequential(nn.Linear(in_dim, hidden), nn.GELU(), nn.Dropout(0.2))
+        self.sec_cls = nn.Linear(hidden, 1)
+        self.glob_cls = nn.Linear(hidden, 1)
+        self.alpha = nn.Parameter(torch.tensor(0.0))
+    def forward(self, x):                        # x: (B, 10, D) where [:, :9] = sectors, [:, 9] = global
+        x_sec, x_glob = x[:, :9, :], x[:, 9, :]
+        h_sec = self.sec_enc(x_sec)              # (B, 9, H)
+        sec_logits = self.sec_cls(h_sec).squeeze(-1)  # (B, 9) per-sector evidence
+        z_sec, _ = h_sec.max(dim=1)
+        logit_local = self.sec_cls(z_sec).squeeze(-1)
+        h_glob = self.glob_enc(x_glob)           # (B, H)
+        logit_global = self.glob_cls(h_glob).squeeze(-1)
+        w = torch.sigmoid(self.alpha)
+        logit = (1.0 - w) * logit_global + w * logit_local
+        return logit, torch.softmax(sec_logits, dim=-1)
+
+
 def make_model(pool, in_dim=1024):
     if pool == "mean":
         return MeanPoolMIL(in_dim)
     if pool == "max":
         return MaxPoolMIL(in_dim)
+    if pool == "global_local_max":
+        return GlobalLocalMaxPoolMIL(in_dim)
     return AttentionMIL(in_dim)
 
 

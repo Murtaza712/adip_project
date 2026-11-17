@@ -1,0 +1,691 @@
+Received 31 March 2025, accepted 22 April 2025, date of publication 25 April 2025, date of current version 5 May 2025.
+Digital Object Identifier 10.1109/ACCESS.2025.3564529
+
+
+
+
+Graph-Aware Multimodal Deep Learning for
+Classification of Diabetic Retinopathy Images
+AMINA ZEDADRA 1 , OUARDA ZEDADRA 1 , MAHMOUD YASSINE SALAH-SALAH2 ,
+AND ANTONIO GUERRIERI 3 , (Member, IEEE)
+1 LabSTIC Laboratory, Universite 8 Mai 1945 Guelma, Guelma 24000, Algeria
+2 Medical-Surgical Ophthalmology Office, Guelma 24006, Algeria
+3 ICAR-CNR–Institute for High-Performance Computing and Networking, National Research Council of Italy, 87036 Rende, Italy
+
+Corresponding author: Antonio Guerrieri (antonio.guerrieri@icar.cnr.it)
+This work was supported in part by the Project SoBigData.it, funded by European Union–NextGenerationEU–National Recovery and
+Resilience Plan (Piano Nazionale di Ripresa e Resilienza, PNRR), Strengthening the Italian RI for Social Mining and Big Data Analytics
+under Grant IR0000013–Avviso n. 3264 del 28/12/2021.
+
+
+  ABSTRACT Diabetic Retinopathy (DR) is one of the leading causes of blindness worldwide, where
+  early detection is critical to preventing irreversible vision loss. Traditional diagnostic methods primarily
+  rely on single-modality data, such as retinal images, or the analysis of image features, which may limit
+  diagnostic accuracy. To overcome these limitations, we propose Diabetic Retinopathy Diagnosis, namely
+  ‘‘DRdiag’’, a novel model proposed for the early diagnosis of DR. DRdiag integrates multiple modalities:
+  the Fundus images and the duration of disease evolution which is an important factor in the diagnosis
+  of DR as the duration of the disease directly influences the onset and progression of retinal lesions,
+  leveraging two distinct models: a Convolutional Neural Network (CNN) based on DenseNet121 for image
+  feature extraction and a Graph Neural Network (GNN) for capturing complex relationships between
+  patient features. By combining the strengths of these advanced models, DRDiag aims to provide a more
+  comprehensive and accurate diagnostic system, ultimately supporting timely intervention and improved
+  patient outcomes. The experiments are conducted using two datasets, APTOS2019 and Messidor-2, which
+  provide diverse retinal images for robust evaluation. The proposed model achieves high performance on
+  diabetic retinopathy classification. On Messidor-2, it attains 0.976 accuracy, 0.957 kappa, 0.961 F1-score,
+  0.958 recall, 0.965 precision, and 0.990 specificity. On APTOS2019, it achieves 0.980 accuracy, 0.960 kappa,
+  0.963 F1-score, 0.959 recall, 0.968 precision, and 0.995 specificity. These results confirm its robustness and
+  reliability.
+
+
+  INDEX TERMS Classification, convolutional neural network (CNN), diabetes, diabetic retinopathy (DR),
+  graph neural network (GNN).
+
+NOMENCLATURE                                                                                    GCN            Graph Convolutional Networks.
+  AI              Artificial Intelligence .                                                     GNN            Graph Neural Network.
+  APTOS           Asia Pacific Tele-Ophthalmology Society.                                      ICDR           International Clinical Diabetic Retinopathy.
+  CAD             Computer-Assisted Diagnostic.                                                 IDRiD          Indian diabetic retinopathy image
+  CNN             Convolutional Neural Network.                                                                dataset.
+  DDR             Dataset for Diabetic Retinopathy.                                             IoU            Intersection over Union.
+  DGCN            Deep Graph Convolutional Network.                                             LSTM           Long Short Term Memory.
+  DME             Diabetic Macular Edema.                                                       MMDA           Multi-Model Domain Adaptation.
+  DR              Diabetic Retinopathy.                                                         Optuna         A framework for Bayesian optimization
+  ECOC            Error Correction Output Code.                                                                used to tune hyperparameters.
+  FCN             Fully Convolutional Network.                                                  rDR            referable Diabetic Retinopathy.
+                                                                                                ROI            Region of Interest.
+   The associate editor coordinating the review of this manuscript and                          SSGL           Semi-Supervised Graph Learning.
+approving it for publication was Donato Impedovo              .                                 VAE            Variational Autoencoder.
+                                  2025 The Authors. This work is licensed under a Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 License.
+VOLUME 13, 2025                                      For more information, see https://creativecommons.org/licenses/by-nc-nd/4.0/                         74799
+                                                            A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+                                                                      proposed model. Section IV presents experimental set-
+I. INTRODUCTION                                                       tings with the dataset explanation and compares our
+Artificial Intelligence in medical imaging enhances diagno-           proposal with other state-of-the-art methods. Finally,
+sis across various fields: ophthalmology such as diabetic             Section VI concludes the paper and presents future
+retinopathy and glaucoma [1], radiology such as tumors and            works.
+fractures [2], cardiology such as heart disease detection [3],
+neurology such as stroke and brain tumors [4], and der-                II. BACKGROUND AND RELATED WORK
+matology such as skin cancer [5]. By improving accuracy,              In this section, we will introduce diabetic retinopathy and
+speed, and interpretability, AI is revolutionizing healthcare         some related works on DR detection.
+diagnostics. In this paper, we focus on eye diseases, leverag-
+ing AI to improve the detection and diagnosis of conditions            A. DIABETIC RETINOPATHY
+like diabetic retinopathy and glaucoma. Diabetic retinopathy,         Diabetic retinopathy is a serious condition commonly
+a serious complication of diabetes mellitus, arises from              resulting from prolonged diabetes. Early detection is crucial,
+prolonged periods of uncontrolled high blood sugar, which             as delayed or ineffective treatment can lead to vision loss.
+gradually damages the blood vessels in the retina. If not             Diabetes itself is a significant disease characterized by the
+treated, this condition can cause significant vision loss and         body’s inability to regulate blood sugar levels, leading to
+potentially lead to blindness [6]. The growing burden of              elevated glucose levels in the bloodstream. This condition can
+diabetic retinopathy highlights the need for innovative solu-         result in severe complications, including kidney failure, heart
+tions to improve early detection and treatment. Leveraging            attacks, nerve damage, and vision impairment. In 2022, it was
+advancements in medical artificial intelligence (AI), recent          reported that diabetes directly affected approximately 9%
+researchers [7], [8], [9], [10], [11] are now exploring               of the overall global populace. By 2030, the number of
+novel techniques as a promising approach to address                   people suffering from diabetes is expected to increase to
+this challenge. Detecting diabetic maculopathy manually               around 12% [14]. Ophthalmologists typically diagnose DR
+requires significant time and effort from ophthalmologists.           progression from non-proliferative DR (NPDR), marked by
+To enhance the analysis of retinal image structures, advanced         hard exudates and edema, to proliferative DR (PDR), where
+image processing techniques are essential for developing              abnormal blood vessels grow, risking severe vision loss.
+effective Computer-Assisted Diagnostic (CAD) systems [12].            Retinal hemorrhages signal worsening DR, while exudates
+Furthermore, early detection of diabetic retinopathy is crucial       result from fluid leakage. Microaneurysms, early DR signs,
+for individuals with diabetes to reduce the risk of vision loss.      appear as small red specks and can lead to retinal damage
+By integrating powerful computational methods with clinical           if untreated. Figure 1 illustrates a comparison of retina
+data, AI offers the potential to revolutionize the diagnosis          conditions, highlighting the differences between a healthy
+and management of diabetic retinopathy, ensuring timely               retina (Figure 1a) and one affected by diabetic retinopathy
+intervention and better outcomes for patients. Medical AI has         (Figure 1b).
+made remarkable advancements in recent years, driven by the              Research on DR screening and commercial diagnos-
+rapid development of deep learning techniques. For example,           tic devices often focuses on the binary classification
+deep neural networks have demonstrated accuracy on par                task of referable DR (rDR). This classification defines
+with, or even exceeding, that of clinical experts in tasks such       the positive class as either moderate or more severe
+as referral recommendations for sight-threatening retinal             stages on the International Clinical Diabetic Retinopa-
+conditions and the detection of pathologies [13]. Existing            thy (ICDR) scale or the presence of diabetic macu-
+DR classification methods primarily analyze retinal images            lar edema (DME) [15]. Table 1 summarizes the ICDR
+without leveraging patient-specific information, limiting their       stages and their observable manifestations during dilated
+predictive capabilities. This work aims to improve DR                 ophthalmoscopy.
+classification by incorporating both image-based and patient-            Figure 2 highlights the correlation between the dura-
+specific clinical features.                                           tion of diabetes and diabetic retinopathy (DR). Effec-
+   This paper introduces a multimodal model called                    tively tackling this issue necessitates a multidisciplinary
+‘‘DRdiag’’ for diabetic retinopathy (DR) image classification         approach, integrating healthcare professionals, cutting-
+that combines Graph Neural Networks (GNNs) and Con-                   edge diagnostic technologies, and comprehensive patient
+volutional Neural Networks (CNNs). The model leverages                education [16].
+both the intrinsic features of DR images and the progression
+duration of diabetes. Specifically, the CNN extracts deep             B. RELATED WORKS ON DIABETIC RETINOPATHY
+image features, while a two-layer GNN captures complex                DETECTION
+relationships among patient attributes, incorporating the             A significant amount of research has been carried out in
+duration of their diabetic condition.                                 the literature to develop advanced methods for the detection
+   The rest of the paper is structured as follows. Section II,        and classification of diabetic retinopathy. These studies have
+after introducing DR, reviews the related works for                   explored various approaches, including traditional machine
+diabetic retinopathy discovery. Section III describes the             learning techniques, deep learning models, and hybrid
+
+74800                                                                                                                              VOLUME 13, 2025
+A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+FIGURE 1. Comparison of retina conditions: (a) healthy and normal retina, and (b) retina affected by diabetic retinopathy, showing damaged blood
+vessels and other abnormalities [14].
+
+
+TABLE 1. International Clinical Diabetic Retinopathy (ICDR) scale and observable manifestations.
+
+
+
+
+                                                                                  Messidor-2) and a weighted pseudo-labeling mechanism and
+                                                                                  (2) Adapts knowledge to a target dataset (APTOS2019)
+                                                                                  through a model weight determination module and an infor-
+                                                                                  mation maximization loss function. Extensive experiments
+                                                                                  showed competitive performance, highlighting the efficacy of
+                                                                                  MMDA in transferring knowledge without requiring source
+                                                                                  datasets.
+                                                                                     A method based on CNN and GNN for DR grading
+                                                                                  was proposed in [19]. Key aspects include: (1) Extracting
+                                                                                  deep features using CNN and modeling relationships among
+                                                                                  these features with GNN and (2) Fusing CNN and GNN
+                                                                                  outputs using adaptive weights for final classification. The
+FIGURE 2. DR association with the duration of diabetes in patients [16].
+                                                                                  approach demonstrated improved accuracy and F1 scores on
+                                                                                  the APTOS2019 and Messidor-2 datasets, emphasizing the
+                                                                                  importance of relational feature learning for distinguishing
+methodologies, to enhance the accuracy and reliability of DR                      overlapping DR severity levels.
+diagnosis.                                                                           The authors of [12] introduce a hybrid model com-
+   The study in [17] employs capsule networks to classify                         bining Variational Autoencoder (VAE) and Graph Convo-
+diabetic retinopathy stages from the Messidor dataset fundus                      lutional Networks (GCN) to classify DR severity levels.
+images. The proposed model achieves an accuracy of 97.98%,                        The methodology involves (1) Using Fully Convolu-
+demonstrating superior performance compared to traditional                        tional Networks (FCN) for Region of Interest (ROI)
+convolutional neural networks.                                                    extraction, (2) Employing VAE for feature encoding and
+   In [18], the authors propose a Multi-Model Domain                              GCN for topological learning, and (3) Modeling reti-
+Adaptation (MMDA) framework to classify DR images                                 nal images as graphs, where each pixel is a node.
+without labeled target data. The methodology (1) Leverages                        The model was validated on the Kaggle and EyePACS
+multiple pre-trained source models (DDR, IDRiD, Messidor,                         datasets, demonstrating superior performance in accuracy
+
+VOLUME 13, 2025                                                                                                                                    74801
+                                                             A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+and specificity compared to CNN-based approaches. Key                     In [26], the authors introduce DRNet13, a CNN model
+challenges addressed include enhancing interpretability and            that achieves 97% accuracy in diabetic retinopathy detection
+optimizing feature representations.                                    using fundus images. The model utilizes enhanced prepro-
+   The paper in [20] presents a transfer learning approach             cessing, including median filtering and gamma correction,
+leveraging ShuffleNet and ResNet-18 models with features               and expands the dataset through augmentation. DRNet13
+extracted from the average pooling layers and fed to an                surpasses 15 pre-trained models in speed and efficiency,
+Error Correction Output Code (ECOC) ensemble. Using                    demonstrating its potential for automated, early-stage DR
+datasets like APTOS and EyePac+Messidor-2, the method                  diagnosis.
+achieves 96% accuracy for binary DR grading and 82% for                   Authors in [27] retrain AlexNet for automated detection
+multi-class grading. Adaptive differential evolution optimizes         of glaucoma and diabetic retinopathy using retinal fundus
+parameters, enhancing detection accuracy while addressing              images. Validation accuracies of AlexNet, ResNet50, and
+class imbalance.                                                       GoogLeNet range from 89.7% to 94.3%, emphasizing the
+   In [21], a robust pipeline integrating preprocessing,               feasibility of CNNs for accessible, early disease detection.
+DR-UNet with atrous spatial pyramid pooling, and an                    Grad-CAM visualizations enhance the interpretability of
+attention-aware DCNN was proposed. The model achieved                  model predictions.
+99.2% classification accuracy and 87.1% IoU (Intersection                 The paper [28] proposes an Explainable AI (XAI)-
+over Union) in segmenting lesions, highlighting its efficacy           based model for diagnosing Diabetic Retinopathy (DR),
+in early DR detection.                                                 improving interpretability and accuracy in AI-driven health-
+   Talukder et al. [22] propose a machine learning approach            care. Using CNNs and XAI techniques like LIME, the
+for diabetic retinopathy detection using transfer and ensemble         model achieves 94% accuracy, providing transparent and
+learning. They evaluated nine pre-trained models, including            reliable explanations for predictions. It enhances diagnostic
+DenseNet121 and DenseNet169, which achieved 100% accu-                 confidence by highlighting key retinal features that influence
+racy through ensemble techniques. Their work highlights data           decisions.
+augmentation, dropout layers, and ensemble averaging for                  Most existing approaches for diabetic retinopathy (DR)
+performance optimization. Validation on combined IDRiD                 classification rely exclusively on retinal images, neglecting
+and Mendeley datasets demonstrated robust results for early            valuable contextual information that could significantly
+detection and classification.                                          enhance diagnostic accuracy. Additionally, these methods
+   Authors in [23] introduce a Semi-Supervised Graph                   fail to capture relationships between patients, which could
+Learning (SSGL) algorithm for diabetic retinopathy detec-              provide critical insights into shared risk factors and disease
+tion, leveraging labeled and unlabeled data relationships.             progression patterns.
+The SSGL framework improves accuracy, specificity, and                    To address these limitations, we propose a novel multi-
+sensitivity while addressing data imbalance. It utilizes               modal model that integrates image-based features extracted
+advanced augmentation techniques and personalized patient              using Convolutional Neural Networks (CNNs) with patient
+risk prediction based on demographic and medical data.                 attribute relationships modeled through Graph Neural Net-
+Testing on two public datasets showed superior performance             works (GNNs). Unlike prior studies, our approach incorpo-
+against benchmarks.                                                    rates patient specific clinical data, particularly the duration
+   Luo et al. [24] developed a CNN incorporating both local            of diabetes which is a key factor influencing DR onset
+and long-range dependencies for diabetic retinopathy detec-            and progression. By combining visual features with this
+tion. The method uses patch-based relationships to enhance             essential contextual information and leveraging GNNs to
+feature extraction, addressing lesions’ spatial variability. The       model complex patient relationships, our method provides a
+approach achieves higher accuracy compared to existing                 more comprehensive and accurate DR classification system,
+methods on Messidor and EyePACS datasets, highlighting                 surpassing traditional image-only approaches.
+the flexibility of embedding long-range units into trained
+models.                                                                 III. THE PROPOSED APPROACH
+   In another research [25], the authors propose a novel hybrid        DRdiag combines CNN and GNN to leverage both the
+model for DR detection and grading. The authors address                intrinsic features of DR images and the duration of diabetic
+imbalanced datasets by applying the SMOTE algorithm to                 disease progression. Specifically, the model employs CNN
+balance the instances across DR severity grades. A Deep                to extract deep image features and utilizes a two-layer GNN
+Graph Convolutional Network (DGCN) is then utilized to                 to capture complex relationships between patient attributes,
+extract class-specific features by leveraging graph-based              considering the duration of their diabetic condition. Finally,
+relationships. These features are classified using an XGBoost          an adaptive weight mechanism fuses the outputs of the two
+classifier, yielding high accuracy, sensitivity, and specificity.      networks for robust classification. Figure 3 presents the
+The model’s performance surpasses existing methods when                architecture of the proposed approach for the classification
+tested on the EyePACS and Messidor datasets. This work                 of diabetic retinopathy.
+highlights the potential of combining graph learning and                  The subsections below will detail the proposed
+ensemble classifiers for efficient and accurate DR grading.            architecture.
+74802                                                                                                                               VOLUME 13, 2025
+A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+       FIGURE 3. The architecture of DRdiag model.
+
+
+
+
+A. DATA PREPROCESSING                                                                • A feature extraction step features(x), projecting the
+Specifically, we resized all retinal images to 224×224 pixels                          images into high-dimensional feature spaces;
+and normalized them. Additionally, we applied standard                               • an adaptation layer to adjust feature dimensions for the
+augmentation methods to improve generalization, including                              target task.
+random rotations (±15◦ ), horizontal flipping, contrast adjust-                      The feature map F ∈ RB×C×H ×W - where B is the batch
+ments, and slight Gaussian blurring. These techniques help                        size, C is the number of channels, and H , W are spatial
+mitigate overfitting and improve the model’s ability to handle                    dimensions - is reduced using global average pooling:s
+variations in real-world scenarios.
+                                                                                                        Fpooled ∈ RB×C
+B. FEATURE EXTRACTION USING CNN                                                   This reduces the spatial dimensions (H , W ) into a single
+DenseNet CNN has a pattern where each layer is connected to                       vector for each channel using (equation 1):
+every other in a feed-forward manner. This enables networks                                                        H   W
+                                                                                                             1  XX
+to grow deeper. This is the connectivity structure known in                               Fpooled [b, c] =         F[b, c, h, w]            (1)
+DenseNet, as every layer takes input from all its preceding                                                H ×W
+                                                                                                                  h=1 w=1
+layers and passes on their feature maps to subsequent levels.                       The reduced feature vector is passed through a fully
+The dense connection facilitates direct information flow                          connected (FC) layer (equation 2):
+across the network and supports feature reuse throughout the
+(layer stack) [29], [30]. DenseNet121 was chosen as the back-                                        X = Fpooled Wfc + bfc                  (2)
+bone CNN due to its superior performance. As shown in this                        where:
+work [31], the proposed CNN with DenseNet achieved the                              • Wfc ∈ RC×dout is the weight matrix of the FC layer.
+highest validation accuracy (96.22%), outperforming ResNet                          • bfc ∈ Rdout is the bias vector.
+(93.18%), E-DenseNet (91.6%), LSTM-based CNN (90%),                                 • X ∈ RB×dout represents the final output of the CNN
+and AdaBoost (88.21%). Additionally, its low validation loss                          feature extractor.
+(0.1142) indicates better convergence and efficiency in error
+                                                                                    The CNN feature extractor is defined as follows:
+reduction. The CNN-based feature extractor is implemented
+as follows: Base Model, Global Average Pooling, and Fully                           1) The input image x is passed through the feature
+Connected Layer.                                                                       extractor (equation 3):
+   The base model used is DenseNet121, pre-trained on                                                      F = features(x)                  (3)
+the ImageNet dataset (IMAGENET1K_V1) [32]. This model
+                                                                                     2) Global average pooling is applied (equation 4):
+extracts deep features from input images. The key steps
+include:                                                                                                  Fpooled = GAP(F)                  (4)
+
+VOLUME 13, 2025                                                                                                                           74803
+                                                          A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+  3) The reduced vector is fed into the FC layer (equation 5):       D. COMBINATION OF CNN AND GNN MODELS
+                      X = Fpooled Wfc + bfc                (5)      Feng et al. [19] conducted an ablation experiment to demon-
+                                                                    strate the impact of fusing GNN with CNN outputs. The
+C. GNN MODULE                                                       results indicate that integrating GNN with CNN significantly
+                                                                    improves classification performance compared to using a
+Graph Neural Networks have recently achieved significant
+                                                                    CNN model alone.
+advancements in various practical domains, such as drug
+                                                                       The proposed model combines CNNs and GNNs to
+discovery, medical image analysis, and recommendation
+                                                                    classify diabetic retinopathy using both image data and
+systems. When applied to DR detection, the graph-based
+                                                                    graph-structured data. The architecture integrates CNN and
+structure of GNNs leverages both labeled and unlabeled
+                                                                    GNN outputs through an adaptive fusion mechanism to
+data. By efficiently capturing data relationships, handling
+                                                                    leverage the complementary strengths of both modalities.
+unlabeled data, and enabling scalability, GNNs enhance
+                                                                       The model consists of the following components:
+diagnostic accuracy for DR [25].
+                                                                       • CNN Feature Extractor: A convolutional neural net-
+   Our GNN module is based on a Graph Convolutional
+                                                                          work extracts features from input images, producing a
+Network (GCN), which captures complex relationships
+                                                                          feature vector fcnn of dimension 1024. These features are
+between patient attributes. The GCN model enables infor-
+                                                                          passed through a fully connected layer, fccnn , to output
+mation propagation across patients, leveraging shared clinical
+                                                                          class scores scnn .
+characteristics to enhance disease prediction.
+                                                                       • GNN Module: A graph neural network processes
+
+1) GRAPH STRUCTURE
+                                                                          node features and graph structure. Node features are
+                                                                          enriched by concatenating a duration vector, resulting in
+The graph is constructed where:
+                                                                          input features Xgnn ∈ RN ×(dcnn +1) . The GNN outputs
+  • Nodes represent individual patients.
+                                                                          aggregated graph features, which are passed through
+  • Edges represent relationships between patients, defined
+                                                                          another fully connected layer, fcgnn , to generate class
+    based on disease progression similarity.                              scores sgnn .
+                                                                       • Adaptive Fusion: The outputs of the CNN and GNN
+2) EDGE RELATIONSHIPS
+                                                                          are combined using an adaptive weight parameter α ∈
+Edges between patients are established using a similarity                 [0, 1], initialized to 0.5 and learned during training. The
+metric that takes into account shared clinical attributes,                final scores are computed as [19] (equation 8):
+including:
+                                                                                            sfinal = (1 − α)scnn + αsgnn .                   (8)
+   • Duration of diabetes: The number of years since
+      diagnosis.
+                                                                     IV. EXPERIMENTS
+   Patients with similar disease progression trends have
+stronger connections, allowing the model to learn meaningful        This Section will show the experiments that have been set
+representations from neighboring nodes.                             and executed to prove the effectiveness of our approach. More
+   The main idea of the described GNN model is to                   in particular, in the following subsections, we will introduce
+iteratively update node representations by leveraging both          the used datasets, detail the chosen settings, and show the
+the graph structure and the node features. At each layer, the       obtained results.
+model applies a transformation that combines information             A. DATASET
+from neighboring nodes using the normalized adjacency               The APTOS2019 and MESSIDOR-2 datasets [33], [34] were
+matrix Â and learns feature transformations through weight         used in order to evaluate the performance of our proposed
+matrices W.                                                         model. Such datasets are better detailed in the following.
+   In the first layer, the input features X are transformed
+into a hidden representation H(1) according to the following        1) APTOS 2019
+equation 6:                                                         The APTOS dataset [33], from the Asia Pacific TeleOph-
+                                                                    thalmology Society (APTOS), includes high-quality retinal
+                  H(1) = ReLU(ÂXW(0) )                    (6)
+                                                                    images and is used for the detection and grading of diabetic
+where Â ensures smooth aggregation across neighboring              retinopathy. The dataset has been collected by the Aravind
+nodes, and W(0) learns relationships between features.              Eye Hospital in India. It features a diverse set of images,
+   The second layer further refines the node embeddings by          which are crucial for training models to handle various
+propagating the updated node features H(1) through another          lighting conditions, camera models, and ethnicities. The
+transformation (equation 7):                                        dataset consists of 3,662 images divided into five classes
+                                                                    of which there are 1,805 fundus images for healthy eyes,
+                     H(2) = ÂH(1) W(1)                    (7)
+                                                                    370 images for mild NPDR (Nonproliferative Diabetic
+producing the final node representations H(2) . This approach       Retinopathy), 999 images for moderate NPDR, 193 images
+effectively captures both the structural and feature informa-       for severe NPDR, and 295 images for PDR (Proliferative
+tion of the graph.                                                  Diabetic Retinopathy).
+
+74804                                                                                                                            VOLUME 13, 2025
+A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+2) MESSIDOR-2                                                                     C. RESULTS OF THE PROPOSED MODEL
+The MESSIDOR-2 dataset [34] has been publicly distributed                         Six evaluation metrics: accuracy (Acc), kappa, F1-score (F1),
+since 2008. It is of interest mainly to researchers in a                          Recall, Precision, and Specificity are employed to assess
+relatively specialized domain: retinal image processing and,                      the performance of the proposed classification model. These
+more specifically, computer-assisted diagnosis of diabetic                        metrics are defined as follows:
+retinopathy. It contains 1,748 retinal images of 874 subjects.                       • Accuracy (Acc): Accuracy is the ratio of correctly
+The images were captured using 8 bits per color plane at                               classified instances to the total number of instances,
+1440*960, 2240*1488, or 2304*1536 pixels.                                              defined as follows (Equation 9):
+                                                                                                                     TP + TN
+B. EVALUATION SETTINGS                                                                           Accuracy =                                (9)
+                                                                                                              TP + TN + FP + FN
+Through extensive experimentation, we carefully tuned the
+                                                                                       where TP, TN , FP, and FN denote true positives,
+hyperparameters to achieve optimal performance, balancing
+                                                                                       true negatives, false positives, and false negatives,
+convergence speed, stability, and generalization while min-
+                                                                                       respectively.
+imizing overfitting. We employed a systematic validation
+                                                                                     • Kappa: Kappa measures the agreement between pre-
+process, including k-fold cross-validation (with k = 5) and
+                                                                                       dicted and actual classifications, adjusting for chance
+Bayesian optimization (via Optuna), to identify the best
+                                                                                       agreement (Equation 10):
+hyperparameters for our models.
+   For the APTOS2019 dataset, we explored various learning                                                          Po − Pe
+                                                                                                          Kappa =                     (10)
+rates, including 0.0005, 0.0002, 0.0001, 0.005, 0.002, 0.001,                                                        1 − Pe
+and 0.01. After extensive testing, we selected a learning                              where Po is the observed agreement, and Pe is the
+rate of 0.001, as it provided the best trade-off between                               expected agreement by chance.
+convergence speed and stability. The number of epochs was                            • F1-score (F1): The F1-score is the harmonic mean of
+systematically evaluated within a range of 1 to 100, and we                            precision and recall, given by (Equation 11):
+determined that 28 epochs achieved the best performance
+                                                                                                             Precision · Recall
+without overfitting. Additionally, batch sizes of 16, 32, and                                        F1 = 2 ·                          (11)
+64 were tested, with 32 being chosen as the optimal size                                                     Precision + Recall
+for balancing model generalization, training efficiency, and                         • Precision: Precision measures the proportion of pre-
+memory constraints.                                                                    dicted positive instances that are actually positive
+   For the MESSIDOR-2 dataset, the same learning rate                                  (Equation 12):
+values were explored, with 0.001 again proving to be                                                                     TP
+the optimal choice. The number of epochs was tuned                                                      Precision =                          (12)
+                                                                                                                      TP + FP
+between 1 and 100, and we found that 30 epochs pro-
+                                                                                     • Recall (Sensitivity): Recall measures the proportion
+vided the best balance between performance and training
+                                                                                       of actual positive instances that are correctly identified
+stability. As with the APTOS2019 dataset, we tested
+                                                                                       (Equation 13):
+batch sizes of 16, 32, and 64, selecting 32 as the ideal
+choice.                                                                                                            TP
+                                                                                                          Recall =                    (13)
+   The hyperparameters tested, along with the chosen values,                                                    TP + FN
+are described in detail in Table 2 and Table 3 for APTOS2019                         • Specificity: Specificity measures the proportion
+and MESSIDOR-2, respectively.                                                          of negative instances that are correctly identified
+                                                                                       (Equation 14):
+TABLE 2. Hyperparameters for the APTOS2019 dataset.                                                                       TN
+                                                                                                       Specificity =                        (14)
+                                                                                                                       TN + FP
+                                                                                     Figures 4 and 5 present the results of the proposed model
+                                                                                  on the APTOS2019 and MESSIDOR-2 datasets, respectively.
+                                                                                     The figures illustrate the performance of the proposed
+                                                                                  model on the APTOS2019 and MESSIDOR-2 datasets
+                                                                                  in terms of key classification metrics: Accuracy, Cohen’s
+                                                                                  Kappa, Specificity, Precision, Recall, and F1-Score. The
+TABLE 3. Hyperparameters for the MESSIDOR-2 dataset.
+                                                                                  analysis spans 28 and 30 epochs, respectively, and demon-
+                                                                                  strates the effectiveness of the model in diabetic retinopathy
+                                                                                  classification. The datasets were divided into training, vali-
+                                                                                  dation, and test sets to ensure optimal model training, hyper-
+                                                                                  parameter tuning, and unbiased performance evaluation. The
+                                                                                  model exhibits a strong learning capability, as indicated by
+                                                                                  the progressive improvement in its evaluation metrics.
+
+VOLUME 13, 2025                                                                                                                            74805
+                                                               A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+TABLE 4. Comparison of DRDiag with state-of-the-art methods.
+
+
+
+
+74806                                                                                                                                 VOLUME 13, 2025
+A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+            FIGURE 4. Performance metrics of the proposed model on the APTOS2019 Dataset per epoch.
+
+
+
+
+            FIGURE 5. Performance metrics of the proposed model on MESSIDOR-2 Dataset per epoch.
+
+
+
+
+   • Accuracy, Cohen’s Kappa, and Specificity: Accu-                                   shows a significant rise from 0.3-0.5 in the early epochs
+     racy exhibits a steady increase, starting at approx-                              to over 0.95, confirming the model’s robustness in
+     imately 55-60% and surpassing 95% by the final                                    handling both minority and majority classes.
+     epoch, demonstrating the model’s ability to refine its                          These results indicate that the proposed model achieves
+     predictions over time. Similarly, Cohen’s Kappa score,                       high classification performance across multiple key met-
+     which measures agreement beyond chance, rises from                           rics. The continuous improvement in Accuracy, Kappa,
+     an initial value of around 0.2 to over 0.9, indicating                       and Specificity confirms the model’s ability to generalize
+     improved prediction consistency. Specificity remains                         effectively, while the near-perfect Precision, Recall, and F1-
+     high throughout, beginning at approximately 85% and                          Score highlight its reliability in making accurate predictions.
+     approaching near-perfect values (99%), suggesting that                       The model demonstrates strong robustness across different
+     the model effectively distinguishes between diabetic and                     datasets, making it a promising tool for automated diabetic
+     non-diabetic cases, minimizing false positives.                              retinopathy detection.
+   • Precision, Recall, and F1-Score: Precision remains
+     consistently high, indicating that the model’s positive                      D. COMPARISON WITH OTHER STATE-OF-THE-ART
+     predictions are reliable, exceeding 95% in the final                         METHODS
+     epochs. Recall, which measures the model’s abil-                             The evaluation results presented in Table 4 confirm
+     ity to correctly identify positive cases, starts lower                       the superior performance of DRDiag compared to state-
+     (around 30-50%) but steadily improves beyond 95%,                            of-the-art approaches, including those by Feng et al. [19],
+     showcasing enhanced sensitivity to diabetic retinopathy                      Men et al. [15],     Liu et al. [35],   Benaouer et al. [36],
+     cases. The F1-Score, balancing Precision and Recall,                         Shahzad et al. [28], Butt et al. [37], Dihin et al. [38], and
+
+VOLUME 13, 2025                                                                                                                            74807
+                                                            A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+Chetoui et al. [39]. The comparison is conducted on the               significant vision impairment occurs [33]. Early detection
+MESSIDOR-2 and APTOS2019 datasets.                                    is crucial to preventing diabetic retinopathy. However,
+                                                                      conventional methods for this purpose are time-consuming,
+V. DISCUSSION                                                         have low prediction accuracy, and often fail to detect the
+For MESSIDOR-2, DRDiag achieves the highest classifica-               disease in its early stages. When the condition is identified
+tion accuracy at 0.976, surpassing Feng et al.’s 0.680 and            at advanced stages, the likelihood of effective treatment
+Liu et al. [35] 0.969. The F1-score of 0.961 also outperforms         and recovery significantly decreases. Hence, achieving early
+Liu et al. (0.947) and Men et al.’s (0.857). Furthermore, the         detection with high accuracy is essential in managing
+kappa statistic of 0.957, which reflects inter-rater agreement,       diabetic retinopathy effectively [40]. In this paper, we have
+is the highest among all models. Compared to the Vision               proposed DRDiag, a Graph-ware deep learning multimodel
+Transformer model, which achieved an accuracy of 0.969 and            for diabetic retinopathy detection. The experimental results
+an AUC of 0.973, DRDiag shows a clear improvement.                    on the APTOS2019 and MESSIDOR-2 datasets demonstrate
+Additionally, in comparison to Chetoui et al. [39], whose             significant improvements compared to other state-of-the-
+Vision Transformer-based federated learning model reached             art methods, highlighting the effectiveness of our DRDiag
+an accuracy of 0.79 and an AUC of 0.83, DRDiag signif-                model. A key limitation of our study is that it considers
+icantly enhances diagnostic performance, underscoring its             only one risk factor (the duration of diabetes, which is
+robustness.                                                           recognized as a primary risk factor) without accounting for
+   For APTOS2019, DRDiag maintains its superior perfor-               other influential factors such as age, gender, dyslipidemia,
+mance, attaining an accuracy of 0.980 and an F1-score                 and smoking. These factors have been shown to significantly
+of 0.963, both exceeding Liu et al. [35], which reported              impact the progression and severity of diabetic retinopathy.
+an accuracy of 0.897 and a weighted F1-score of 0.881.                In the future, we envisage to incorporate these risk factors
+Additionally, its kappa score of 0.960 surpasses competing            alongside blood pressure and glycated hemoglobin analysis
+models. Compared to the Vision Transformer model, which               to improve the classification performance of DR images.
+achieved an accuracy of 0.897 and an AUC of 0.982,
+DRDiag provides a significant improvement in classification            REFERENCES
+accuracy. Furthermore, when compared to the Explainable                [1] S. M. Saqib, M. Iqbal, M. Zubair Asghar, T. Mazhar, A. Almogren,
+AI-based model, which reached an accuracy of 0.94, DRDiag                  A. Ur Rehman, and H. Hamam, ‘‘Cataract and glaucoma detection based
+demonstrates superior classification performance. Relative                 on transfer learning using MobileNet,’’ Heliyon, vol. 10, no. 17, Sep. 2024,
+                                                                           Art. no. e36759.
+to Benaouer et al. [36], whose hybrid CNN-based approach
+                                                                       [2] A. Tariq, I. Banerjee, H. Trivedi, and J. Gichoya, ‘‘Multimodal artificial
+achieved an accuracy of 0.906, an F1-score of 0.940, and a                 intelligence models for radiology,’’ BJR|Artif. Intell., vol. 2, no. 1,
+recall of 0.950, DRDiag exhibits a substantial improvement.                Jan. 2025, Art. no. ubae017.
+Additionally, while the Swin Transformer-based model by                [3] M. J. Boonstra, D. Weissenbacher, J. H. Moore, G. Gonzalez-Hernandez,
+                                                                           and F. W. Asselbergs, ‘‘Artificial intelligence: Revolutionizing cardiology
+Dihin et al. [38] showed promising training results, including             with large language models,’’ Eur. Heart J., vol. 45, no. 5, pp. 332–345,
+a top-2 accuracy of 0.956, DRDiag consistently outperforms                 Feb. 2024.
+other methods across multiple evaluation metrics.                      [4] M. Nyo, F. Mebarek-Oudina, S. Hlaing, and N. Khan, ‘‘Otsu’s thresholding
+                                                                           technique for MRI image brain tumor segmentation,’’ Multimedia Tools
+   Overall, DRDiag achieves state-of-the-art performance
+                                                                           Appl., vol. 81, no. 30, pp. 43837–43849, Dec. 2022.
+on both datasets, setting a new benchmark in diabetic                  [5] P. Kaushik, Y. Chopra, A. Kajla, M. Poonia, A. Khan, and D. Yadav,
+retinopathy classification. These improvements highlight its               ‘‘AI-powered dermatology: Achieving dermatologist-grade skin cancer
+potential for deployment in clinical settings, where precision             classification,’’ in Proc. IEEE Int. Conf. Interdiscipl. Approaches Technol.
+                                                                           Manage. Social Innov. (IATMSI), vol. 2, Mar. 2024, pp. 1–6.
+and reliability are crucial for early diagnosis and treatment.
+                                                                       [6] A. Ikram, A. Imran, J. Li, A. Alzubaidi, S. Fahim, A. Yasin, and
+   To assess the real-world applicability of DRDiag, we val-               H. Fathi, ‘‘A systematic review on fundus image-based diabetic retinopathy
+idated the model with the expertise of an ophthalmologist,                 detection and grading: Current status and future directions,’’ IEEE Access,
+                                                                           vol. 12, pp. 96273–96303, 2024.
+who is also a co-author of this study. The ophthalmologist
+                                                                       [7] A. K. Singh, S. Madarapu, and S. Ari, ‘‘Diabetic retinopathy grading based
+provided clinical insights and feedback on the model’s                     on multi-scale residual network and cross-attention module,’’ Digit. Signal
+predictions, ensuring its relevance and potential usefulness               Process., vol. 157, Feb. 2025, Art. no. 104888.
+in practical medical settings. While this initial evaluation           [8] C. Zhang, G. Sheng, J. Su, and L. Duan, ‘‘Color fundus photograph-
+                                                                           based diabetic retinopathy grading via label relaxed collaborative learning
+supports the model’s applicability, further large-scale clinical           on deep features and radiomics features,’’ Frontiers Cell Develop. Biol.,
+validation with multiple medical professionals is planned for              vol. 12, Jan. 2025, Art. no. 1513971.
+future work.                                                           [9] A. Ikram and A. Imran, ‘‘ResViT FusionNet model: An explainable
+                                                                           AI-driven approach for automated grading of diabetic retinopathy in retinal
+                                                                           images,’’ Comput. Biol. Med., vol. 186, Mar. 2025, Art. no. 109656.
+VI. CONCLUSION AND FUTURE WORK
+                                                                      [10] B. Sekar and S. Parthasarathy, ‘‘Empirical analysis on retinal segmen-
+Diabetic retinopathy is a disease of the eye caused by                     tation using PSO-based thresholding in diabetic retinopathy grading,’’
+diabetes and is considered one of the leading causes of                    Biomed. Eng./Biomedizinische Technik, Jan. 2025. [Online]. Available:
+                                                                           https://doi.org/10.1515/bmt-2024-0299
+blindness among the working-age population worldwide.
+                                                                      [11] S. Aftab and S. Akhtar, ‘‘Diabetic retinopathy severity classification using
+This condition, which involves damage to the blood vessels in              data fusion and ensemble transfer learning,’’ J. Softw. Eng. Appl., vol. 18,
+the retina, progresses gradually and often goes unnoticed until            no. 1, pp. 1–23, 2025.
+
+74808                                                                                                                                 VOLUME 13, 2025
+A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+[12] S. Sundar and S. Sumathy, ‘‘Classification of diabetic retinopathy disease     [31] M. R. Sarobin, R. V. Panjanathan, and S. J. Graceline, ‘‘Diabetic
+     levels by extracting topological features using graph neural networks,’’            retinopathy classification using CNN and hybrid deep convolutional
+     IEEE Access, vol. 11, pp. 51435–51444, 2023.                                        neural networks,’’ Symmetry, vol. 14, no. 9, p. 1932, Sep. 2022, doi:
+[13] Y. Zhou, M. A. Chia, S. K. Wagner, M. S. Ayhan, D. J. Williamson,                   10.3390/sym14091932.
+     R. R. Struyven, T. Liu, M. G. Lozano, and P. Woodward-Court, ‘‘A foun-         [32] G. Huang, Z. Liu, L. Van Der Maaten, and K. Q. Weinberger, ‘‘Densely
+     dation model for generalizable disease detection from retinal images,’’             connected convolutional networks,’’ in Proc. IEEE Conf. Comput. Vis.
+     Nature, vol. 622, no. 7981, pp. 156–163, 2023.                                      Pattern Recognit. (CVPR), Jul. 2017, pp. 4700–4708.
+[14] A. Senapati, H. K. Tripathy, V. Sharma, and A. H. Gandomi, ‘‘Artificial        [33] I. Y. Abushawish, S. Modak, E. Abdel-Raheem, S. A. Mahmoud,
+     intelligence for diabetic retinopathy detection: A systematic review,’’             and A. J. Hussain, ‘‘Deep learning in automatic diabetic retinopathy
+     Informat. Med. Unlocked, vol. 45, Jan. 2024, Art. no. 101445.                       detection and grading systems: A comprehensive survey and comparison
+[15] Y. Men, J. Fhima, L. A. Celi, L. Z. Ribeiro, L. F. Nakayama, and                    of methods,’’ IEEE Access, vol. 12, pp. 84785–84802, 2024, doi:
+     J. A. Behar, ‘‘Deep learning generalization for diabetic retinopathy staging        10.1109/ACCESS.2024.3264720.
+     from fundus images,’’ Physiological Meas., vol. 46, no. 1, Jan. 2025,          [34] E. Decencière, X. Zhang, G. Cazuguel, B. Lay, B. Cochener,
+     Art. no. 015001.                                                                    C. Trone, P. Gain, R. Ordonez, P. Massin, A. Erginay, B. Charton,
+[16] M. Akram, M. Adnan, S. F. Ali, J. Ahmad, A. Yousef, T. A. N. Alshalali,             and J.-C. Klein, ‘‘Feedback on a publicly distributed image database:
+     and Z. A. Shaikh, ‘‘Uncertainty-aware diabetic retinopathy detection using          The Messidor database,’’ Image Anal. Stereol., vol. 33, no. 3, p. 231,
+     deep learning enhanced by Bayesian approaches,’’ Sci. Rep., vol. 15, no. 1,         Aug. 2014.
+     p. 1342, Jan. 2025.                                                            [35] C. Liu, W. Wang, J. Lian, and W. Jiao, ‘‘Lesion classification and
+[17] G. Kalyani, B. Janakiramaiah, A. Karuna, and L. V. N. Prasad, ‘‘Diabetic            diabetic retinopathy grading by integrating softmax and pooling operators
+     retinopathy detection and classification using capsule networks,’’ Complex          into vision transformer,’’ Frontiers Public Health, vol. 12, Jan. 2025,
+     Intell. Syst., vol. 9, no. 3, pp. 2651–2664, Jun. 2023.                             Art. no. 1442114.
+[18] G. Zhang, B. Sun, Z. Zhang, J. Pan, W. Yang, and Y. Liu, ‘‘Multi-              [36] B. Menaouer, Z. Dermane, N. El Houda Kebir, and N. Matta, ‘‘Diabetic
+     model domain adaptation for diabetic retinopathy classification,’’ Frontiers        retinopathy classification using hybrid deep learning approach,’’ Social
+     Physiol., vol. 13, Jul. 2022, Art. no. 918929.                                      Netw. Comput. Sci., vol. 3, no. 5, p. 357, Jul. 2022.
+[19] M. Feng, J. Wang, K. Wen, and J. Sun, ‘‘Grading of diabetic retinopa-          [37] M. M. Butt, D. N. F. A. Iskandar, S. E. Abdelhamid, G. Latif, and
+     thy images based on graph neural network,’’ IEEE Access, vol. 11,                   R. Alghazo, ‘‘Diabetic retinopathy detection from fundus images of the eye
+     pp. 98391–98401, 2023.                                                              using hybrid deep learning features,’’ Diagnostics, vol. 12, no. 7, p. 1607,
+                                                                                         Jul. 2022.
+[20] W. K. Wong, F. H. Juwono, and C. Apriono, ‘‘Diabetic retinopathy
+                                                                                    [38] R. A. Dihin, W. A. M. Al-Jawher, and E. N. AlShemmary, ‘‘Diabetic
+     detection and grading: A transfer learning approach using simultaneous
+                                                                                         retinopathy image classification using shift window transformer,’’ Int. J.
+     parameter optimization and feature-weighted ECOC ensemble,’’ IEEE
+                                                                                         Innov. Comput., vol. 13, nos. 1–2, pp. 23–29, Sep. 2023.
+     Access, vol. 11, pp. 83004–83016, 2023.
+                                                                                    [39] M. Chetoui and M. A. Akhloufi, ‘‘Federated learning for diabetic
+[21] R. R. Maaliw, Z. P. Mabunga, M. R. D. De Veluz, A. S. Alon,
+                                                                                         retinopathy detection using vision transformers,’’ BioMedInformatics,
+     A. C. Lagman, M. B. Garcia, L. L. Lacatan, and R. M. Dellosa,
+                                                                                         vol. 3, no. 4, pp. 948–961, Nov. 2023.
+     ‘‘An enhanced segmentation and deep learning architecture for early
+                                                                                    [40] D. Muthusamy and P. Palani, ‘‘Deep learning model using classification
+     diabetic retinopathy detection,’’ in Proc. IEEE 13th Annu. Comput.
+                                                                                         for diabetic retinopathy detection: An overview,’’ Artif. Intell. Rev., vol. 57,
+     Commun. Workshop Conf. (CCWC), Mar. 2023, pp. 168–171.
+                                                                                         no. 7, p. 185, Jun. 2024, doi: 10.1007/s10462-024-10806-2.
+[22] M. S. H. Talukder, A. K. Sarkar, S. Akter, and M. Nuhi-Alamin,
+     ‘‘An improved model for diabetic retinopathy detection by using transfer
+     learning and ensemble learning,’’ 2023, arXiv:2308.05178.
+[23] D. Dhinakaran, L. Srinivasan, D. Selvaraj, and S. M. Sankar, ‘‘Lever-
+     aging semi-supervised graph learning for enhanced diabetic retinopathy
+     detection,’’ Int. J. Electron. Commun. Eng., vol. 10, no. 8, pp. 9–21,                                AMINA ZEDADRA received the Ph.D. degree in
+     Sep. 2023.                                                                                            computer science from the University of Guelma,
+[24] X. Luo, W. Wang, Y. Xu, Z. Lai, X. Jin, B. Zhang, and D. Zhang, ‘‘A deep                              Algeria, in 2015. She is an Associate Professor
+     convolutional neural network for diabetic retinopathy detection via mining                            (Class A) with the Computer Science Department,
+     local and long-range dependence,’’ CAAI Trans. Intell. Technol., vol. 9,
+                                                                                                           Universite 8 Mai 1945 Guelma, Algeria. She has
+     no. 1, pp. 153–166, Feb. 2024.
+                                                                                                           been a Researcher with the Laboratory of Research
+[25] V. K. R. Poranki and B. S. Rao, ‘‘DRG-net: Diabetic retinopathy grading
+                                                                                                           (LabSTIC), since 2012. Her Ph.D. research was
+     network using graph learning with extreme gradient boosting classifier,’’
+     Informatica, vol. 48, no. 2, p. 20, May 2024.
+                                                                                                           the use of learning traces to improve collaborative
+                                                                                                           learning environments. Her current research inter-
+[26] F. M. J. M. Shamrat, R. Shakil, S. Sharmin, N. H. Ovy, B. Akter,
+     M. Z. Ahmed, K. Ahmed, F. M. Bui, and M. A. Moni, ‘‘An advanced                                       ests include e-learning, bio-informatics, social
+     deep neural network for fundus image analysis and enhancing dia-               media, recommender systems, smart mobility, big data, and health care.
+     betic retinopathy detection,’’ Healthcare Analytics, vol. 5, Jun. 2024,
+     Art. no. 100303.
+[27] I. Arias-Serrano, P. A. Velásquez-López, L. N. Avila-Briones,
+     F. C. Laurido-Mora, F. Villalba-Meneses, A. Tirado-Espin, J. Cruz-Varela,
+     and D. Almeida-Galárraga, ‘‘Artificial intelligence based glaucoma and                                   OUARDA ZEDADRA received the Ph.D. degree
+     diabetic retinopathy detection using MATLAB—Retrained AlexNet                                            in computer science from the University of Badji
+     convolutional neural network,’’ FResearch, vol. 12, p. 14, Jan. 2023.
+                                                                                                              Mokhtar–Annaba. She is an Associate Professor
+[28] T. Shahzad, M. Saleem, M. S. Farooq, S. Abbas, M. A. Khan,
+                                                                                                              (Class A) with the Computer Science Department,
+     and K. Ouahada, ‘‘Developing a transparent diagnosis model for
+                                                                                                              Universite 8 Mai 1945 Guelma, Algeria. She has
+     diabetic retinopathy using explainable AI,’’ IEEE Access, vol. 12,
+     pp. 149700–149709, 2024.
+                                                                                                              authored several papers in national and inter-
+                                                                                                              national conferences and journals, showcasing
+[29] M. Oulhadj, J. Riffi, C. Khodriss, A. M. Mahraz, A. Yahyaouy,
+     M. Abdellaoui, I. B. Andaloussi, and H. Tairi, ‘‘Enhancement of diabetic                                 her significant contributions to the field. Her
+     retinopathy prediction based capsule network and DenseNet-121 utilizing                                  research spans distributed artificial intelligence,
+     wavelet decomposition,’’ in Proc. Medit. Smart Cities Conf. (MSCC),                                      swarm intelligence, swarm robotics, the Internet
+     May 2024, pp. 1–6.                                                             of Things (IoT), and bio-inspired algorithms. She actively participates in
+[30] A. R. Mary and P. Kavitha, ‘‘Diabetic retinopathy disease detection            scientific committees, as a reviewer for prestigious international journals,
+     using Shapley additive ensembled DenseNet-121 ResNet-50                        and plays a prominent role in global conferences. Additionally, she has
+     model,’’ Multimedia Tools Appl., vol. 83, no. 27, pp. 69797–69824,             been involved in several national research projects, further demonstrating
+     Feb. 2024.                                                                     her dedication to advancing the frontiers of technology and science.
+
+VOLUME 13, 2025                                                                                                                                                  74809
+                                                                        A. Zedadra et al.: Graph-Aware Multimodal Deep Learning for Classification of DR Images
+
+
+
+
+                          MAHMOUD YASSINE SALAH-SALAH received                                               ANTONIO GUERRIERI (Member, IEEE) received
+                          the Diploma degree specialized in medical studies                                  the Ph.D. degree in computer engineering from
+                          in ophthalmology from the University of Badji                                      the University of Calabria, Italy, in 2012. He is
+                          Mokhtar–Annaba, in 2015. He pursued advanced                                       currently a Researcher with the Institute for
+                          training in vitreoretinal surgery from the Univer-                                 High-Performance Computing and Networking,
+                          sity de Bordeaux, from 2016 to 2017. He is an                                      National Research Council of Italy (ICAR-CNR),
+                          accomplished Ophthalmologist and a Vitreoretinal                                   Italy. He is an Adjunct Professor with the DIMES
+                          Surgeon with an extensive experience in clinical                                   Department, University of Calabria. Previously,
+                          practice and specialized training. His professional                                he was a Researcher with the Telecom Italia WSN
+                          experience includes serving as a Medical Resi-                                     Laboratory, Berkeley, CA, USA, and the Clarity
+dent in ophthalmology with the University Hospital Center of Annaba,              Centre, University College Dublin (UCD), Ireland. He has been involved in
+from 2010 to 2015; and progressing to the Head of the Ophthalmology               several research projects and the co-founder of SenSysCal S.r.l., a company
+Department, Eph Houari Boumediene Sedrata and Eph Hakim Okbi,                     focused on innovative IoT systems. His research interests include wireless
+Guelma, Algeria. He also worked internationally as a Consultant in                sensor and actuator networks, smart and cognitive environments, smart
+ophthalmology and vitreoretinal surgery with the King Khaled Hospital,            objects, and the Internet of Things. He is an Associate Editor of IEEE
+Saudi Arabia, in 2020. Currently, he operates a private practice as a             TRANSACTIONS ON HUMAN-MACHINE SYSTEMS; and an Editorial Board Member
+Vitreoretinal Surgeon in Guelma, specializing in advanced procedures, such        of IoT, Cybersecurity and Privacy, Engineering Proceedings, Sensors, and
+as glaucoma surgery.                                                              Wireless Communications and Mobile Computing.
+
+
+
+
+74810                                                                                                                                          VOLUME 13, 2025
+

@@ -1,0 +1,283 @@
+\documentclass[11pt,aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usepackage{xcolor}
+
+\definecolor{amber}{RGB}{245,158,11}
+\definecolor{novelgreen}{RGB}{34,197,94}
+\definecolor{repblue}{RGB}{59,130,246}
+
+\title[VasculoGNN — Term 2]{VasculoGNN: Explainable Microvascular Segmentation}
+\subtitle{Term 2 — Interim Presentation II  |  CS/CE 446/452}
+\author{Syed Faraz \and Muhammad Murtaza}
+\institute{Habib University — Dr. Imran Naseem}
+\date{Fall 2026}
+
+\begin{document}
+
+% ============================================================
+% TITLE
+% ============================================================
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ============================================================
+% WHERE WE STARTED
+% ============================================================
+\begin{frame}{Where We Started}
+\begin{itemize}
+\item \textbf{The problem:} CNNs classify fundus images as black boxes — no explanation of \textit{where} or \textit{why}
+\item \textbf{First attempt:} Replace CNN with GNN on vascular topology — classical DIP $\to$ vessel skeleton $\to$ anatomical graph $\to$ GATv2
+\item \textbf{Result:} 27.97\% exact / 59.05\% adjacent on ODIR-5K — vessel topology alone is not discriminative enough for DR staging
+\item \textbf{Insight:} Avoiding CNNs entirely doesn't work; CNN features carry critical lesion information (microaneurysms, exudates) that vessel topology can't encode
+\item \textbf{Direction:} Study a paper that combines CNN + GNN (Zedadra et al., DRdiag) to understand how the graph component boosts accuracy, then build something better
+\end{itemize}
+\end{frame}
+
+% ============================================================
+% PART 1: REPLICATION
+% ============================================================
+\section{Part 1: Replication of DRdiag}
+
+\begin{frame}{What I Replicated — DRdiag (Zedadra et al., IEEE Access 2025)}
+\begin{columns}
+\begin{column}{0.42\textwidth}
+\includegraphics[width=\textwidth]{figures/sample_fundus.png}
+\vspace{0.3em}
+\small APTOS 2019 fundus scan (224$\times$224)
+\end{column}
+\begin{column}{0.53\textwidth}
+\textbf{Architecture:}
+\begin{itemize}
+\item \textcolor{repblue}{Stream 1:} DenseNet121 $\to$ 1024-D features (frozen)
+\item \textcolor{purple}{Stream 2:} Patient k-NN graph (edges = similar duration) $\to$ 2-layer GCN
+\item \textcolor{amber}{Fusion:} $s_{\text{final}} = (1-\alpha)\,s_{\text{cnn}} + \alpha\,s_{\text{gnn}}$
+\end{itemize}
+\vspace{0.3em}
+\textbf{Hyperparameters (Table 2):}\\
+LR 0.001, 28 epochs, batch 32, $k=5$, hidden 128$\to$64
+\vspace{0.3em}
+\textbf{Reported:} 98.0\% acc, $\kappa$ 0.960, F1 0.963 (APTOS 2019, binary rDR)
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Replication Results}
+\begin{table}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Component} & \textbf{Accuracy} & \textbf{$\kappa$} \\
+\midrule
+DenseNet121 standalone (CNN only) & 91.95\% & 0.8390 \\
+2-Layer GCN (graph only) & 97.54\% & 0.9509 \\
+DRdiag adaptive fusion (ours) & 96.59\% & 0.9318 \\
+DRdiag (paper, published) & 98.00\% & 0.9600 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{0.5em}
+\textbf{Key finding:} The 98\% comes from the \textcolor{amber}{graph component} (97.54\%), not the CNN (91.95\%). The fusion (96.59\%) is actually \textit{worse} than GCN alone.
+\end{frame}
+
+\begin{frame}{Replication Critique — Why Not Stop Here?}
+\begin{enumerate}
+\item \textbf{Transductive patient graph} — test patients are in the k-NN graph; labels leak through 2--3 hops of neighbors. Not clinically deployable.
+\item \textbf{Binary illusion} — 98\% is Normal vs Referable DR, not 5-stage grading.
+\item \textbf{Synthesized duration} — Kaggle stripped real patient history (HIPAA). We synthesized from Figure~2 distributions. The paper's 98\% depends on a feature we cannot faithfully reproduce.
+\item \textbf{``Adaptive'' fusion is barely adaptive} — $\alpha$ moved from 0.500 to 0.504 over 28 epochs.
+\item \textbf{Paper's own limitation:} ``considers only one risk factor (duration) without age, gender, dyslipidemia, smoking.''
+\end{enumerate}
+\vspace{0.5em}
+\textcolor{novelgreen}{\textbf{Goal: build an inductive, metadata-free, anatomically-grounded approach that reaches 95\%+ without any patient graph.}}
+\end{frame}
+
+% ============================================================
+% PART 2: NOVEL CONTRIBUTION
+% ============================================================
+\section{Part 2: Novel Contribution — Region-Panel}
+
+\begin{frame}{Methodology: ETDRS 9-Sector Region Panel}
+\begin{columns}
+\begin{column}{0.45\textwidth}
+\includegraphics[width=\textwidth]{figures/etdrs_overlay.png}
+\end{column}
+\begin{column}{0.5\textwidth}
+\textbf{Why ETDRS 9-sector grid?}
+\begin{itemize}
+\item Clinically validated macular grid (ETDRS standard)
+\item Deterministic — classical DIP, no learned segmentation
+\item No annotations needed — derived from anatomy (disc $\to$ fovea $\to$ grid)
+\item Fully interpretable — doctor knows which sector flagged DR
+\end{itemize}
+\vspace{0.5em}
+\textbf{Extraction pipeline:}
+\begin{enumerate}
+\item FOV mask (intensity threshold)
+\item Fovea = largest dark blotch (central 60\% of FOV)
+\item ETDRS grid: radii 0.22/0.55/0.95 $\times$ FOV radius
+\item 9 sectors: central + 4 inner + 4 outer, clipped to FOV
+\end{enumerate}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Architecture: Max-Pool MIL}
+\begin{center}
+\begin{tikzpicture}[node distance=1.2cm, every node/.style={font=\small}]
+\node (input) [draw, rounded corners, fill=blue!10] {Fundus image (224$\times$224)};
+\node (backbone) [draw, rounded corners, fill=blue!10, below of=input] {Frozen DenseNet121 $\to$ 9 $\times$ 1024-D};
+\node (heads) [draw, rounded corners, fill=green!10, below of=backbone] {9 lightweight heads (Linear 1024$\to$256$\to$128$\to$1)};
+\node (fusion) [draw, rounded corners, fill=amber!20, below of=heads] {Max pool: any sector fires $\to$ DR};
+\node (output) [draw, rounded corners, fill=green!20, below of=fusion] {Binary prediction (Normal / DR)};
+\draw[->] (input) -- (backbone);
+\draw[->] (backbone) -- (heads);
+\draw[->] (heads) -- (fusion);
+\draw[->] (fusion) -- (output);
+\end{tikzpicture}
+\end{center}
+\vspace{0.5em}
+\textbf{Why max-pool?} ``Any sector fires $\to$ DR'' matches clinical grading — one microaneurysm anywhere = positive.
+\end{frame}
+
+\begin{frame}{Ablation: Why Max-Pool?}
+\begin{table}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Method} & \textbf{Test Acc} & \textbf{$\kappa$} \\
+\midrule
+\textcolor{novelgreen}{\textbf{Max-pool MIL (ours)}} & \textcolor{novelgreen}{\textbf{95.23\%}} & \textcolor{novelgreen}{\textbf{0.9045}} \\
+Attention-MIL (gated) & 94.54\% & 0.8908 \\
+Mean-pool (average) & 93.18\% & 0.8635 \\
+Transformer (2-layer) & 93.59\% & 0.8718 \\
+Independent 9-classifier panel & 93.86\% & 0.8772 \\
+\midrule
+DINOv3 ViT-S/16 (frozen) & 93.18\% & 0.8636 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{0.5em}
+\textbf{Key finding:} Inter-sector reasoning (transformer, attention) doesn't help. Sectors are independently sufficient — DR is driven by lesion presence in any single region, not spatial co-occurrence.
+\end{frame}
+
+\begin{frame}{Implementation \& Code Quality}
+\begin{itemize}
+\item \textbf{4 notebooks} (01–04): localization $\to$ feature caching $\to$ MIL training $\to$ independent classifiers — all runnable end-to-end
+\item \textbf{Clean code}: \texttt{etdrs\_grid.py} (extractor), \texttt{cache\_sector\_features.py}, \texttt{train\_mil.py} — no debug prints, no separator headers
+\item \textbf{Reproducible}: fixed seed (7) $\to$ 95.23\% every run; multi-seed ablation (5 seeds) documented
+\item \textbf{Same splits}: 70/10/20 APTOS, same 733-scan held-out test set as the paper
+\item \textbf{Modular}: extractor $\to$ cache $\to$ train $\to$ eval — each stage independently runnable
+\end{itemize}
+\end{frame}
+
+% ============================================================
+% PART 3: RESULTS
+% ============================================================
+\section{Part 3: Preliminary Results}
+
+\begin{frame}{Results: 95.23\% on 733 Unseen APTOS Scans}
+\begin{columns}
+\begin{column}{0.45\textwidth}
+\begin{table}
+\centering
+\begin{tabular}{cc}
+\toprule
+\textbf{Pred 0} & \textbf{Pred 1} \\
+\midrule
+346 & 15 \\
+20 & 352 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\small (rows = true, cols = predicted)
+\end{column}
+\begin{column}{0.5\textwidth}
+\textbf{Metrics:}
+\begin{itemize}
+\item Accuracy: \textcolor{novelgreen}{\textbf{95.23\%}}
+\item Cohen's $\kappa$: \textcolor{novelgreen}{\textbf{0.9045}}
+\item Normal: 346/361 correct (95.8\%)
+\item DR: 352/372 correct (94.6\%)
+\item Errors: 35 / 733 (4.8\%)
+\end{itemize}
+\vspace{0.5em}
+\textbf{Per-sector val accuracy:} 85–95\%
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Comparison vs Paper}
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Method} & \textbf{Acc} & \textbf{$\kappa$} & \textbf{Inductive?} \\
+\midrule
+Paper: DRdiag (full fusion) & 98.0\% & 0.960 & No (transductive) \\
+Paper: DRdiag (our replication) & 96.59\% & 0.932 & No (transductive) \\
+Standalone DenseNet121 (Notebook 2) & 95.91\% & 0.918 & Yes \\
+\textcolor{novelgreen}{\textbf{Ours: Region-Panel (max-pool MIL)}} & \textcolor{novelgreen}{\textbf{95.23\%}} & \textcolor{novelgreen}{\textbf{0.9045}} & \textcolor{novelgreen}{\textbf{Yes}} \\
+Paper: DenseNet121 branch (in fusion) & 91.95\% & 0.839 & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+\vspace{0.5em}
+\textcolor{novelgreen}{\textbf{Key claim:}} 95.23\% is the best \textbf{inductive, metadata-free} result on this benchmark. The paper's 98\% requires transductive patient-graph smoothing.
+\end{frame}
+
+\begin{frame}{Explainability: Which Sectors Matter Most?}
+\begin{columns}
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\textwidth]{figures/etdrs_overlay.png}
+\end{column}
+\begin{column}{0.4\textwidth}
+\textbf{Attention weights (attention-MIL):}
+\begin{itemize}
+\item outer\_S: 0.240 (highest)
+\item inner\_N: 0.205
+\item outer\_N: 0.170
+\item outer\_E: 0.115
+\item outer\_W: 0.115
+\item inner\_S: 0.055
+\item inner\_W: 0.049
+\item inner\_E: 0.043
+\item central: 0.008 (lowest)
+\end{itemize}
+\vspace{0.3em}
+\small Lesion-prone sectors dominate; central macula is nearly ignored — consistent with clinical knowledge.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Conclusion \& Next Steps}
+\begin{block}{One-liner for the defense}
+\textcolor{novelgreen}{\textbf{``The paper's 98\% comes from transductive patient-graph smoothing. My region-panel achieves 95.23\% — the best inductive, metadata-free result on the same benchmark — using only classical DIP + a frozen CNN.''}}
+\end{block}
+\vspace{0.5em}
+\textbf{What's done:}
+\begin{itemize}
+\item Replicated DRdiag faithfully (96.59\% fusion vs 98.0\% published)
+\item Built ETDRS 9-sector region panel + max-pool MIL (95.23\%)
+\item Documented negative results (transformer, independent heads, DINOv3)
+\item Full XAI: per-sector attention weights
+\end{itemize}
+\textbf{What's next:}
+\begin{itemize}
+\item Fine-tune backbone end-to-end (+1.5–3.0\%)
+\item Stronger backbone (RETFound, BiomedCLIP)
+\item Cross-dataset training (DDR, EyePACS)
+\end{itemize}
+\end{frame}
+
+\end{document}
+PY

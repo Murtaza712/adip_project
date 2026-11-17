@@ -33,3 +33,46 @@ Thumbs.db
 *.snm
 *.toc
 *.synctex.gz
+
+# ---- Added: large / regenerable artifacts and licensed data (do NOT push) ----
+# Raw datasets (APTOS/ODIR/IDRiD/DDR) - download separately
+dataset/IDRiD/
+dataset/DDR*/
+*.tif
+*.tiff
+
+# Regenerable feature / crop caches (GBs)
+04_Novel_Contribution_RegionPanel/models/sector_crops_*.pt
+04_Novel_Contribution_RegionPanel/models/sector_crops_*.partial.pt
+04_Novel_Contribution_RegionPanel/models/tile_features_*.pt
+04_Novel_Contribution_RegionPanel/models/finetuned_backbone_features.pt
+04_Novel_Contribution_RegionPanel/models/*highres*.pt
+04_Novel_Contribution_RegionPanel/models/*.partial.pt
+05_ODIR5K_HighRes_RegionPanel/models/*.pt
+05_ODIR5K_HighRes_RegionPanel/models/*.csv
+*.partial.pt
+
+# Fine-tuned DenseNet checkpoints (32MB+ each) - keep local
+04_Novel_Contribution_RegionPanel/models/etdrs_finetuned_region_panel.pth
+
+# Rendered videos / media
+04_Video_Presentation/renders/
+*.mp4
+*.mov
+
+# Local images copied from licensed datasets (manual review + zoomed exports)
+review/*.png
+review/*.jpg
+04_Novel_Contribution_RegionPanel/results/visual_review/*.jpg
+04_Novel_Contribution_RegionPanel/results/visual_review/*.npy
+
+# Agent / tool session dumps and scratch
+omp-session-*.html
+*.zip
+*.pt.tmp
+
+# Jupyter / editor
+.ipynb_checkpoints/
+.idea/
+.vscode/
+02_Paper_Replication_Zedadra2025/models/densenet121_finetuned.pth
