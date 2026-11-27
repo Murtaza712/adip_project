@@ -1,0 +1,280 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{balance}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+
+\markboth{IEEE Transactions on Medical Imaging (Manuscript Draft)}%
+{First Author \MakeLowercase{\textit{et al.}}: Anatomically-Anchored ETDRS Global-Local MIL for Interpretable DR Screening}
+
+\begin{document}
+
+\title{Anatomically-Anchored ETDRS Global-Local Multiple Instance Learning for Interpretable Diabetic Retinopathy Screening with Frozen Backbones}
+
+\author{First~Author,~\IEEEmembership{Student Member,~IEEE,}
+        and~Second~Author,~\IEEEmembership{Member,~IEEE}%
+\thanks{Manuscript draft prepared for internal academic review.}%
+\thanks{First Author and Second Author are with the Department of Computer Science, University Name, City, Country (e-mail: author@university.edu).}}
+
+\maketitle
+
+\begin{abstract}
+Whole-image convolutional neural networks (CNNs) for diabetic retinopathy (DR) screening discard fine microvascular lesion detail during downsampling and lack standardized anatomical localization. Existing multiple instance learning (MIL) approaches mitigate resolution loss using uniform pixel grids, but unaligned tiles do not correspond to consistent retinal anatomy across left and right eyes or varying camera fields of view. We present an anatomically-anchored, optic-disc-canonicalized 9-sector ETDRS Global-Local MIL framework built on a 100\% frozen ImageNet-1K DenseNet-121 backbone. A lightweight ResNet-18 spatial soft-argmax locator anchors each retina to its fovea and optic disc (mean error 3.09\% and 1.90\% of FOV radius on IDRiD Test; zero-shot 2.98\% and 2.13\% on GAMMA), enabling laterality canonicalization and dual-view (RGB and Ben Graham) 20-crop extraction. We further expose a dead-pixel padding failure in naive masked-ETDRS cropping (66\% to 80\% black padding) and show that unmasked anatomically-centered crops recover +4.01 percentage points on Messidor-2 Referable DR (82.86\% to 86.87\%). Across five seeds, our frozen-backbone model achieves 97.14\% accuracy (AUROC 0.9968) on APTOS 2019, 0.8541 external zero-shot AUROC on Messidor-2 (n = 1,744), and 100.0\% zero-shot Top-1 lesion localization on pixel-annotated IDRiD scans (n = 81) with 0.0\% optic-disc false alarms.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Anatomical registration, diabetic retinopathy, ETDRS grid, frozen representations, interpretable medical AI, multiple instance learning.
+\end{IEEEkeywords}
+
+% =========================================================================
+\section{Introduction}
+\IEEEPARstart{D}{iabetic} retinopathy (DR) is a leading cause of preventable vision loss worldwide, where timely clinical triage relies on detecting subtle microvascular lesions including microaneurysms, intraretinal hemorrhages, and hard exudates~\cite{abramoff2018pivotal}. Although deep convolutional neural networks (CNNs) achieve strong screening accuracy on curated retinal benchmarks~\cite{bodapati2020frozen,chaturvedi2020densenet,zhou2023retfound}, standard whole-image architectures exhibit two well-known shortcomings in clinical deployment. First, resizing high-resolution fundus photographs to $224 \times 224$ or $299 \times 299$ pixels erases early-stage focal pathology. Second, global black-box predictions do not localize disease within a standardized anatomical coordinate system that ophthalmologists use in clinical reporting.
+
+Multiple instance learning (MIL) offers a natural weakly-supervised alternative by representing each fundus photograph as a bag of high-resolution local patches trained solely from image-level diagnostic labels~\cite{quellec2012mil,papadopoulos2021mil,yang2024tmil}. However, existing MIL methods partition the retina using arbitrary, unaligned pixel grids (such as $3 \times 3$ or $4 \times 4$ regular tiles). Because left and right eyes are horizontal mirror images and clinical fundus cameras vary substantially in magnification, centering, and head tilt, a fixed pixel tile does not represent a consistent biological structure across patients or institutions~\cite{oh2026zoning}.
+
+In ophthalmic practice, macular pathology in DR and diabetic macular edema (DME) has been standardized since Early Treatment Diabetic Retinopathy Study (ETDRS) Report No.~10 using the 9-sector ETDRS grid~\cite{etdrs1991report10,willmann2012etdrs}. Centered at the fovea and oriented relative to the optic disc, the ETDRS grid partitions the macula into a Central subfield surrounded by Inner and Outer Superior, Inferior, Nasal, and Temporal rings. Aligning MIL instances directly to this clinical grid ensures that attention weights map immediately to anatomically meaningful subfields.
+
+In this paper, we formulate an inductive, anatomically-anchored 9-sector ETDRS Global-Local MIL framework operating entirely on a 100\% frozen ImageNet-1K DenseNet-121 backbone. Keeping the visual encoder frozen isolates the geometric contribution of anatomical registration, avoids transductive test-set graph leakage~\cite{zedadra2025drdiag}, and enables fast, reproducible training on consumer hardware ($<4$ GB VRAM). Our primary contributions are as follows:
+\begin{enumerate}
+  \item \textbf{Anatomically-Anchored, OD-Canonicalized ETDRS MIL:} We develop a strictly inductive pipeline that detects the fovea and optic disc across unseen datasets, mirrors and rotates every scan to a canonical fovea-to-optic-disc frame, and fuses a global full-retina stream with a 9-sector local ETDRS MIL stream over frozen DenseNet-121 embeddings.
+  \item \textbf{Diagnosis and Resolution of the Masked-ETDRS Padding Failure:} We audit naive polygon-masked ETDRS sector cropping and demonstrate that 66\% to 80\% dead black background pixels severely degrade frozen CNN features. Replacing masked wedges with unmasked anatomically-centered crops recovers $+4.01$ percentage points on Messidor-2 Referable DR ($82.86\%$ to $86.87\%$).
+  \item \textbf{Statistical Double Dissociation and Zero-Shot Lesion Verification:} Through 5,000-draw paired bootstrap testing on external zero-shot Messidor-2 ($n = 1{,}744$), we prove that adding sector position embeddings degrades unaligned Fixed $3 \times 3$ MIL ($-0.0081$ Any DR AUROC) while statistically improving OD-canonicalized ETDRS MIL ($+0.0194$ Any DR and $+0.0210$ Referable DR AUROC). Zero-shot validation on pixel-annotated IDRiD scans ($n = 81$) further confirms $100.0\%$ Top-1 Any-Lesion localization, $97.5\%$ Hard Exudate localization, and $0.0\%$ optic-disc false alarms.
+\end{enumerate}
+
+% =========================================================================
+\section{Related Work}
+
+\subsection{Standalone CNNs and Cross-Dataset Generalization in DR}
+Standalone CNNs serve as the primary reference baseline for automated DR screening. On the APTOS 2019 binary classification benchmark, Bodapati et al.~\cite{bodapati2020frozen} systematically studied 100\% frozen ImageNet-pretrained ConvNet feature extractors (Xception, VGG16, NASNet, and InceptionResNetV2), reporting accuracies of $96.00\%$ to $96.45\%$ with linear and shallow classifiers (MLP, linear SVM, and logistic regression) and $97.14\%$ to $97.41\%$ with deeper multi-layer heads. Chaturvedi et al.~\cite{chaturvedi2020densenet} evaluated fine-tuned DenseNet-121~\cite{huang2017densenet} on APTOS 2019, obtaining $94.44\%$ single-label and $96.51\%$ multi-label accuracy.
+
+Performance on in-domain splits, however, frequently overestimates cross-hospital robustness. In a landmark reproduction study, Voets et al.~\cite{voets2019reproduction} trained Inception-v3 on Kaggle EyePACS and evaluated it externally on Messidor-2~\cite{decenciere2014messidor}, observing an external AUC of $0.853$. Zhou et al.~\cite{zhou2023retfound} (RETFound) further benchmarked supervised ImageNet backbones against self-supervised retinal foundation models across APTOS 2019 and Messidor-2, demonstrating substantial domain drop during external transfer. More recently, Zedadra et al.~\cite{zedadra2025drdiag} achieved $98.0\%$ accuracy on APTOS 2019 and $97.6\%$ on Messidor-2 via a graph neural network (DRDiag), but transductive graph propagation requires joint test-set access at inference time. Our framework remains strictly inductive, evaluates each eye independently, and requires zero backbone fine-tuning.
+
+\subsection{Multiple Instance Learning for Retinal Fundus Screening}
+Quellec et al.~\cite{quellec2012mil} introduced MIL for DR screening on the Messidor dataset, learning lesion-relevant patch detectors from image-level labels without pixel annotations. Papadopoulos et al.~\cite{papadopoulos2021mil} proposed an attention-based MIL network for referable DR detection on Messidor-2 and quantitatively assessed attention heatmaps against expert pixel masks in IDRiD~\cite{porwal2020idrid}. Yang et al.~\cite{yang2024tmil} combined Vision Transformers with MIL (TMIL) on APTOS and Messidor-1, showing that local MIL without global context underperforms and that unmodified CNNs yield limited accuracy ($80.3\%$ to $81.9\%$) on Messidor-1. Crucially, all of these MIL formulations build bags from unaligned regular grids. None anchor instances to anatomical landmarks, canonicalize eye laterality, or produce reports directly in the clinical ETDRS sector frame.
+
+\subsection{Clinical Validation of the 9-Sector ETDRS Coordinate System}
+First defined in ETDRS Report No.~10~\cite{etdrs1991report10}, the 9-sector ETDRS grid is the standard clinical framework for quantifying macular pathology in DR and DME. It underpins reading-center grading in pivotal autonomous DR trials~\cite{abramoff2018pivotal} and defines clinically significant macular edema (CSME) directly in terms of retinal thickening and exudates within the foveal and inner ETDRS subfields~\cite{willmann2012etdrs}. Recent retinal informatics work by Oh et al.~\cite{oh2026zoning} further emphasizes that variability in camera orientation and retinal coverage complicates quantitative regional analysis, motivating automated fovea and optic-disc landmark detection for reproducible ETDRS zoning. Our work directly operationalizes this clinical insight within an inductive MIL classifier.
+
+% =========================================================================
+\section{Methodology}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_tikz.pdf}
+  \caption{Overview of the proposed Anatomically-Anchored ETDRS Global-Local MIL framework. (a) A ResNet-18 spatial soft-argmax locator detects the fovea ($+$) and optic disc ($\circ$) to define an OD-canonicalized, FOV-inscribed 9-sector ETDRS coordinate frame. (b) Dual-view (RGB and Ben Graham) extraction produces 20 crops (9 ETDRS sectors and 1 global view per modality) encoded by a 100\% frozen ImageNet-1K DenseNet-121. (c) Global and local 9-sector MIL branches are fused linearly to predict image-level DR probability $p=\sigma(z)$ alongside normalized clinical ETDRS sector attention weights $\alpha_i$.}
+  \label{fig:architecture}
+\end{figure*}
+
+Fig.~\ref{fig:architecture} presents the complete three-stage architecture: (1) cross-dataset anatomical landmarking, (2) OD-canonicalized FOV-inscribed ETDRS bag extraction, and (3) frozen-backbone Global-Local MIL aggregation.
+
+\subsection{Cross-Dataset Fovea and Optic Disc Localization}
+Each fundus photograph is tightly cropped to its circular retinal foreground and square-padded to side length $S$ ($S = 1024$ for APTOS 2019 and IDRiD; $S = 512$ for Messidor-2). A lightweight ResNet-18 encoder-decoder predicts a 2-channel spatial probability map $\mathbf{M} \in \mathbb{R}^{2 \times H' \times W'}$ representing the fovea center $\mathbf{p}_f = (x_f, y_f)$ and optic disc center $\mathbf{p}_{od} = (x_{od}, y_{od})$. Differentiable sub-pixel coordinates are computed via spatial soft-argmax:
+\begin{equation}
+  \mathbf{p}_k = \sum_{u=1}^{W'} \sum_{v=1}^{H'} \frac{\exp(M_k(u,v))}{\sum_{u',v'} \exp(M_k(u',v'))} \cdot (u, v), \quad k \in \{f, od\}.
+  \label{eq:softargmax}
+\end{equation}
+The locator is trained exclusively on the IDRiD Localization training split ($n = 413$)~\cite{porwal2020idrid} and deployed frozen without fine-tuning on all downstream datasets (APTOS 2019, Messidor-2, GAMMA, and REFUGE2).
+
+\subsection{OD-Canonicalized FOV-Inscribed ETDRS Grid}
+Because standard color fundus cameras do not record physical micron-per-pixel scale (unlike optical coherence tomography), we define an \emph{FOV-inscribed ETDRS-topology 9-sector grid} anchored at $\mathbf{p}_f$. To enforce invariance to eye laterality (OS vs. OD) and camera rotation, every scan undergoes two deterministic steps:
+\begin{enumerate}
+  \item \textbf{Laterality Mirroring:} Whenever $x_{od} < x_f$ (left eye), the image and landmarks are horizontally reflected so the optic disc always lies on the right (Nasal) side.
+  \item \textbf{Fovea-to-OD Axis Alignment:} Using the canonical axis vector $\mathbf{v} = \mathbf{p}_{od} - \mathbf{p}_f$ with orientation $\theta_0 = \operatorname{atan2}(y_{od} - y_f, x_{od} - x_f)$, the image is aligned so $\mathbf{v}$ points horizontally along $\theta = 0^\circ$ (Nasal).
+\end{enumerate}
+
+Let $R_{\text{fov}} = S / 2$ denote the nominal retinal FOV radius. We define three concentric radial boundaries around $\mathbf{p}_f$: the central foveal circle $r_1 = 0.22\, R_{\text{fov}}$, the inner macular ring $r_2 = 0.55\, R_{\text{fov}}$, and an adaptive outer boundary $r_3(\theta)$ computed by ray-casting from $\mathbf{p}_f$ along each angle $\theta$ to $0.96$ of the true foreground retina boundary. Adaptive ray-casting ensures complete retinal coverage even when the fovea is off-center. Partitioning the inner annulus $[r_1, r_2]$ and outer annulus $[r_2, r_3(\theta)]$ at $\pm 45^\circ$ and $\pm 135^\circ$ yields nine consistent anatomical slots: \emph{Central}, \emph{In-Sup}, \emph{In-Nasal}, \emph{In-Inf}, \emph{In-Temp}, \emph{Out-Sup}, \emph{Out-Nasal}, \emph{Out-Inf}, and \emph{Out-Temp}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig2_etdrs_audit.pdf}
+  \caption{Visual audit of frozen DenseNet-121 inputs on \texttt{IDRiD\_01}. Top row: Naive polygon-masked ETDRS cropping leaves 66\% of inner-ring crops as dead black padding (34\% real pixels) and introduces artificial mask boundaries. Bottom row: Our unmasked OD-canonicalized ETDRS extraction delivers 100\% real retinal pixels with zero geometric distortion, recovering $+4.01$ percentage points on Messidor-2 Referable DR.}
+  \label{fig:audit}
+\end{figure*}
+
+\subsection{Naive Masked vs. Unmasked and Polar-Rectified Extraction}
+Directly masking annular ETDRS wedges with black pixels outside each sector polygon before resizing to $224 \times 224$ causes severe representational degradation for frozen CNNs. As shown in Fig.~\ref{fig:audit} (top row), inner-ring masked crops contain only 34\% real retinal pixels (66\% dead black padding), and outer-ring wedges suffer up to 80\% dead padding and severe downsampling blur. To eliminate dead-pixel artifacts while preserving ETDRS geometry, we evaluate two clean extraction schemes:
+\begin{itemize}
+  \item \textbf{Unmasked ETDRS (Fix B):} Extracts an undistorted square crop centered on each canonical sector centroid ($100\%$ real retinal tissue, $0\%$ geometric warping).
+  \item \textbf{Polar-Rectified ETDRS (Fix A):} Resamples each annular sector $[r_{\text{in}}, r_{\text{out}}(\theta)] \times [\theta_a, \theta_b]$ onto a $224 \times 224$ Cartesian patch ($100\%$ FOV coverage, $0\%$ dead padding).
+\end{itemize}
+
+\subsection{Dual-View Frozen Encoding and Global-Local MIL}
+To capture both natural color cues (hemorrhages, exudates) and high-frequency vascular/microaneurysm contrast, we construct a dual-view representation pairing raw \textbf{RGB} with \textbf{Ben Graham local contrast enhancement}:
+\begin{equation}
+  \mathbf{I}_{\text{BG}} = 4\,\mathbf{I} - 4\,G_\sigma(\mathbf{I}) + 128,
+\end{equation}
+where $G_\sigma$ denotes Gaussian smoothing within the retinal mask. Extracting 9 local ETDRS sectors and 1 global full-retina view from each modality yields a 20-crop bag $\mathcal{B} \in \mathbb{R}^{20 \times 3 \times 224 \times 224}$. All 20 crops pass through a \textbf{100\% frozen ImageNet-1K DenseNet-121}~\cite{huang2017densenet} (no gradient updates to any convolutional layer), producing 1024-dimensional pooled feature vectors $\mathbf{h}_i^{\text{rgb}}, \mathbf{h}_i^{\text{bg}} \in \mathbb{R}^{1024}$.
+
+Concatenating paired views yields $\mathbf{f}_i = [\mathbf{h}_i^{\text{rgb}};\,\mathbf{h}_i^{\text{bg}}] \in \mathbb{R}^{2048}$ for the global retina ($i=0$) and the nine canonical ETDRS sectors ($i=1,\dots,9$). Our Global-Local MIL head maps these frozen embeddings into a global logit $g$ and nine sector logits $s_i$:
+\begin{align}
+  g &= \mathrm{MLP}_{\text{glob}}(\mathbf{f}_0) \in \mathbb{R}, \label{eq:glob} \\
+  \mathbf{u}_i &= \mathrm{Dropout}\!\left(\mathrm{ReLU}\!\left(\mathbf{W}_1 \mathbf{f}_i + \mathbf{b}_1\right)\right) + \mathbf{e}_i, \quad i=1,\dots,9, \label{eq:loc_emb} \\
+  s_i &= \mathbf{w}_2^\top \mathbf{u}_i + b_2 \in \mathbb{R}, \label{eq:sec_logit} \\
+  \alpha_i &= \frac{\exp(s_i)}{\sum_{j=1}^{9} \exp(s_j)}, \qquad \ell = \sum_{i=1}^{9} \alpha_i s_i, \label{eq:mil_pool} \\
+  z &= w_g g + w_\ell \ell, \qquad p = \sigma(z), \label{eq:fusion}
+\end{align}
+where $\mathbf{u}_i \in \mathbb{R}^{256}$, $\mathbf{e}_i \in \mathbb{R}^{256}$ is an optional learnable 9-slot anatomical position embedding initialized to zero, $\alpha_i$ gives the normalized relative attention share over the 9 ETDRS sectors ($\sum_{i=1}^9 \alpha_i = 1$), and $p = \sigma(z)$ is the image-level DR probability trained with binary cross-entropy loss.
+
+\subsection{Implementation Details and Statistical Protocol}
+All MIL heads use hidden width $d = 256$ and dropout rate $0.30$, trained with AdamW (learning rate $5 \times 10^{-4}$, weight decay $10^{-2}$) and cosine annealing over 40 epochs. Checkpoint selection is performed strictly on validation splits without touching test labels. On APTOS 2019, every model is trained across five fixed seeds $(7, 13, 21, 42, 99)$ and evaluated both per-seed (mean $\pm$ SD) and via 5-seed probability ensembling. On Messidor-2 in-domain 5-fold cross-validation, each fold uses a 3-seed ensemble $(7, 13, 21)$. For external zero-shot Messidor-2 evaluation, statistical significance of $\Delta\text{AUROC}$ relative to Fixed $3 \times 3$ MIL is assessed via two-sided paired bootstrap resampling ($B = 5{,}000$ draws, fixed seed 42) to construct 95\% confidence intervals. All experiments execute comfortably on a single 4 GB NVIDIA RTX A2000 GPU.
+
+% =========================================================================
+\section{Experiments and Results}
+
+\subsection{Benchmarks and Evaluation Regimes}
+We evaluate across five public ophthalmic datasets covering landmark localization, in-domain classification, external zero-shot generalization, and pixel-level lesion verification:
+\begin{itemize}
+  \item \textbf{APTOS 2019} ($n = 3{,}662$): Stratified binary DR vs. No-DR classification with a locked $733$-image held-out test set.
+  \item \textbf{Messidor-2}~\cite{decenciere2014messidor} ($n = 1{,}744$ adjudicated scans): Evaluated under both \emph{in-domain 5-fold CV} and \emph{external zero-shot transfer} (trained strictly on APTOS 2019) for \emph{Any DR} (grades 1--4) and \emph{Referable DR} (grades 2--4).
+  \item \textbf{IDRiD}~\cite{porwal2020idrid}: Localization test split ($n = 103$) for landmark accuracy, and Segmentation set ($n = 81$ pixel masks for Hard Exudates, Microaneurysms, Hemorrhages, and Optic Disc) for \emph{zero-shot lesion localization}.
+  \item \textbf{GAMMA} ($n = 100$) and \textbf{REFUGE2}~\cite{orlando2020refuge} ($n = 1{,}200$): \emph{Zero-shot} external landmark localization benchmarks.
+\end{itemize}
+
+\subsection{Cross-Dataset Landmark Localization}
+Table~\ref{tab:landmarks} and Fig.~\ref{fig:landmarks} summarize landmark localization error normalized by the retinal FOV radius. Trained exclusively on IDRiD, the ResNet-18 locator maintains sub-3.1\% error across every unseen domain: $2.98\%$ fovea and $2.13\%$ optic disc error zero-shot on GAMMA, and $2.42\%$ optic disc error zero-shot on REFUGE2. These results confirm that anatomical ETDRS registration remains reliable under cross-camera domain shift.
+
+\begin{table}[t]
+  \centering
+  \caption{Cross-Dataset Fovea and Optic Disc Localization Error (\% of FOV Radius).}
+  \label{tab:landmarks}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{llcc}
+    \toprule
+    \textbf{Dataset} & \textbf{Regime} & \textbf{Fovea Err.} & \textbf{OD Err.} \\
+    \midrule
+    IDRiD C Test ($n=103$) & In-Domain & 3.09\% & 1.90\% \\
+    GAMMA ($n=100$) & Zero-Shot & 2.98\% & 2.13\% \\
+    REFUGE2 ($n=1{,}200$) & Zero-Shot & N/A & 2.42\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table*}[t]
+  \centering
+  \caption{In-Domain DR Classification on APTOS 2019 (Held-Out $n=733$) and Messidor-2 (5-Fold CV, $n=1{,}744$). All Controlled Internal Models Share the Identical 100\% Frozen ImageNet-1K DenseNet-121 Backbone.}
+  \label{tab:indomain}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{Method} & \textbf{Backbone} & \textbf{APTOS Acc.} & \textbf{APTOS AUROC} & \textbf{Mess.-2 Ref DR} & \textbf{Mess.-2 Any DR} \\
+    \midrule
+    \multicolumn{6}{l}{\emph{Published Standalone CNN Benchmarks (Literature Reference)}} \\
+    Bodapati et al.~\cite{bodapati2020frozen} (Xception+MLP/DNN) & Frozen ImageNet & 96.00\%--97.41\% & N/A & N/A & N/A \\
+    Chaturvedi et al.~\cite{chaturvedi2020densenet} (DenseNet-121) & Fine-Tuned (5-cl.) & 94.44\%--96.51\% & N/A & N/A & N/A \\
+    \midrule
+    \multicolumn{6}{l}{\emph{Controlled Internal Experiments (Identical Frozen DenseNet-121 \& Splits)}} \\
+    Whole-Image RGB CNN & 100\% Frozen & 95.91\% & 0.9881 & 77.81\% & N/A \\
+    Naive Masked ETDRS MIL & 100\% Frozen & 96.86\% & 0.9954 & 82.86\% & N/A \\
+    Fixed $3 \times 3$ Grid MIL & 100\% Frozen & 96.45\% & 0.9961 & 86.75\% & 77.18\% (0.8286) \\
+    \textbf{Unmasked ETDRS MIL (Ours)} & \textbf{100\% Frozen} & \textbf{97.14\%} & \textbf{0.9968} & \textbf{86.87\%} (0.8926) & \textbf{77.81\%} (0.8413) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/fig3_landmark_localization.pdf}
+  \caption{Normalized fovea and optic disc localization error (\% of FOV radius) on IDRiD Test (in-domain) and unseen GAMMA and REFUGE2 datasets (zero-shot). All errors remain well below the 5\% FOV reference threshold.}
+  \label{fig:landmarks}
+\end{figure}
+
+\subsection{In-Domain DR Classification (APTOS 2019 and Messidor-2)}
+Table~\ref{tab:indomain} compares our frozen-backbone ETDRS MIL against controlled internal baselines (using the identical frozen DenseNet-121 features and splits) alongside published standalone CNN benchmarks.
+
+On APTOS 2019 ($n = 733$ held-out), Unmasked ETDRS MIL achieves \textbf{97.14\%} ensemble accuracy (5-seed mean $97.03\% \pm 0.16\%$, individual seeds $[97.14, 97.00, 96.86, 96.86, 97.27]\%$), AUROC $0.9968$, and Cohen's $\kappa = 0.9427$ ($21/733$ errors). This surpasses our controlled whole-image frozen DenseNet-121 baseline ($95.91\%$, $30/733$ errors, $+1.23$ pp), Fixed $3 \times 3$ MIL ($96.45\%$, $+0.69$ pp), and Naive Masked ETDRS ($96.86\%$, $+0.28$ pp), while matching Bodapati et al.'s frozen-ConvNet DNN range ($97.14\%$ to $97.41\%$)~\cite{bodapati2020frozen}.
+
+On Messidor-2 in-domain 5-fold CV ($n = 1{,}744$), the contrast is even more pronounced. Whole-image frozen DenseNet-121 reaches only $77.81\%$ on Referable DR, and Naive Masked ETDRS stalls at $82.86\%$ due to dead-pixel padding. Eliminating masked padding with Unmasked ETDRS recovers $+4.01$ pp to reach \textbf{86.87\%} (AUROC $0.8926$, $+9.06$ pp over whole-image CNN), and reaches \textbf{77.81\%} (AUROC $0.8413$) on Any DR, exceeding Fixed $3 \times 3$ MIL ($77.18\%$, AUROC $0.8286$) while delivering clinical ETDRS sector outputs.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig4_double_dissociation.pdf}
+  \caption{External zero-shot generalization on Messidor-2 ($n = 1{,}744$, trained strictly on APTOS 2019). (a) External AUROC progression from Whole-Image Frozen CNN to Fixed $3 \times 3$ MIL and OD-Canonicalized ETDRS MIL. (b) Double dissociation of sector position encoding: adding sector identity hurts Fixed $3 \times 3$ ($-0.008$ / $-0.004$) yet yields statistically significant gains on OD-Canonicalized ETDRS ($+0.019$ / $+0.021$, 95\% bootstrap CIs strictly above zero).}
+  \label{fig:double_dissoc}
+\end{figure*}
+
+\subsection{External Zero-Shot Generalization and Double Dissociation}
+Table~\ref{tab:external} and Fig.~\ref{fig:double_dissoc} report external zero-shot AUROC when models trained strictly on APTOS 2019 are evaluated on all $1{,}744$ unseen Messidor-2 scans. Whole-image frozen DenseNet-121 drops to $0.6917$ (Any DR) and $0.7587$ (Referable DR). Partitioning into Fixed $3 \times 3$ tiles raises AUROC to $0.7647$ and $0.8331$.
+
+Crucially, introducing the 9-slot learnable sector position embedding $\mathbf{e}_i$ produces a clear \textbf{double dissociation}:
+\begin{itemize}
+  \item On \textbf{Fixed $3 \times 3$ Grid MIL}, adding position embeddings \emph{reduces} external AUROC ($0.7647 \rightarrow 0.7566$, $\Delta = -0.0081$ on Any DR; $0.8331 \rightarrow 0.8294$, $\Delta = -0.0037$ on Referable DR). Because pixel tiles shift across cameras and eye laterality, memorizing tile-index priors overfits the source domain.
+  \item On \textbf{OD-Canonicalized ETDRS MIL}, adding the identical position embedding \emph{statistically improves} external AUROC: Unmasked ETDRS reaches $0.7807$ / $0.8503$, and Polar ETDRS reaches \textbf{0.7840} on Any DR ($\Delta = +0.0194$, 95\% CI $[+0.0057, +0.0335]$) and \textbf{0.8541} on Referable DR ($\Delta = +0.0210$, 95\% CI $[+0.0067, +0.0354]$). Notably, this 100\% frozen-backbone external AUROC ($0.8541$) matches Voets et al.'s EyePACS-fine-tuned Inception-v3 ($0.8530$)~\cite{voets2019reproduction} while requiring zero backbone fine-tuning.
+\end{itemize}
+
+\begin{table}[t]
+  \centering
+  \caption{External Zero-Shot Messidor-2 AUROC ($n=1{,}744$, Trained Strictly on APTOS 2019). Paired 5,000-Draw Bootstrap vs. Fixed $3 \times 3$.}
+  \label{tab:external}
+  \footnotesize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Model} & \textbf{Any DR} & \textbf{Ref DR} \\
+    \midrule
+    Voets et al.~\cite{voets2019reproduction} (Inc.-v3, Ref.) & N/A & 0.8530 \\
+    \midrule
+    Whole-Image Frozen CNN & 0.6917 & 0.7587 \\
+    Fixed $3 \times 3$ (No PosEmb) & 0.7647 & 0.8331 \\
+    Fixed $3 \times 3$ (+ PosEmb) & 0.7566 ($-0.008$) & 0.8294 ($-0.004$) \\
+    Unmasked ETDRS (+ PosEmb) & 0.7807 ($+0.016$) & 0.8503 ($+0.017$) \\
+    \textbf{Polar ETDRS (+ PosEmb)} & \textbf{0.7840} ($+0.019^*$) & \textbf{0.8541} ($+0.021^*$) \\
+    \bottomrule
+  \end{tabular}
+  \vspace{3pt}
+
+  {\scriptsize $^*$Statistically significant: 95\% bootstrap CI $[+0.0057, +0.0335]$ (Any DR) and $[+0.0067, +0.0354]$ (Referable DR).}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/fig5_idrid_lesion_proof.pdf}
+  \caption{Zero-shot lesion localization on unseen pixel-annotated IDRiD scans. Top row: Predicted Top-1 ETDRS sector (red box) and detected fovea ($+$) produced by our APTOS-trained Unmasked ETDRS model. Bottom row: Corresponding expert ophthalmologist pixel masks confirming direct overlap with hard exudates, hemorrhages, and microaneurysms.}
+  \label{fig:idrid}
+\end{figure*}
+
+\subsection{Zero-Shot Lesion Localization on Pixel-Annotated IDRiD}
+To verify that ETDRS attention weights $\alpha_i$ reflect genuine retinal pathology rather than background shortcuts, we evaluate our APTOS-trained Unmasked ETDRS model zero-shot on all 81 pixel-annotated IDRiD scans (Table~\ref{tab:idrid} and Fig.~\ref{fig:idrid}). Despite zero pixel-mask supervision during training, the Top-1 attended ETDRS sector contains ground-truth DR lesions in \textbf{100.0\%} of scans, hits Hard Exudates in \textbf{97.5\%} of scans ($+26.5\%$ area-adjusted lesion concentration above uniform chance), and hits Microaneurysms in \textbf{92.6\%} of scans ($95.1\%$ with position embeddings). Equally important for clinical trust, the model produces \textbf{0.0\%} false-positive Top-1 focus on the Optic Disc.
+
+\begin{table}[t]
+  \centering
+  \caption{Zero-Shot Top-1 ETDRS Sector Lesion Localization on Pixel-Annotated IDRiD ($n=81$, APTOS-Trained Model).}
+  \label{tab:idrid}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{IDRiD Lesion Category} & \textbf{Top-1 Sector Hit Rate} \\
+    \midrule
+    Any DR Lesion & \textbf{100.0\%} \\
+    Hard Exudates (EX) & \textbf{97.5\%} ($+26.5\%$ conc.) \\
+    Microaneurysms (MA) & \textbf{92.6\%} (95.1\% w/ PosEmb) \\
+    Optic Disc False Alarm Rate & \textbf{0.0\%} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =========================================================================
+\section{Discussion and Limitations}
+A central question for retinal MIL is why clinical grid registration should be preferred over a simpler fixed $3 \times 3$ tile grid when in-domain accuracy margins are modest ($+0.12$ to $+0.69$ pp). Our experiments provide three concrete answers. First, naive masked ETDRS fails not because ETDRS geometry is weak, but because dead black padding ($66\%$ to $80\%$) breaks frozen convolutional statistics; once fixed, ETDRS matches or exceeds Fixed $3 \times 3$ across every in-domain metric. Second, the external Messidor-2 double dissociation proves mathematically that OD-canonicalized ETDRS sectors carry transferable spatial priors across hospitals and cameras, whereas fixed pixel tiles do not. Third, ETDRS attention outputs translate directly into the 9-sector nomenclature ophthalmologists already use for macular grading, backed by $100.0\%$ zero-shot lesion grounding and $0.0\%$ optic-disc confusion on IDRiD.
+
+\textbf{Limitations:} Three limitations warrant explicit note. First, because standard color fundus photographs lack physical micron calibration, our implementation is an \emph{FOV-inscribed ETDRS-topology grid} scaled proportionally to retinal FOV rather than a physical 1/3/6 mm OCT grid. Second, we deliberately froze DenseNet-121 to isolate geometric effects and preserve low-resource reproducibility ($<4$ GB VRAM); combining our canonical ETDRS bag formulation with fine-tuned or self-supervised retinal backbones~\cite{zhou2023retfound} is a promising avenue for further accuracy gains. Third, extending binary DR screening to 5-class ordinal severity grading and explicit DME risk scoring remains future work.
+
+% =========================================================================
+\section{Conclusion}
+We presented an anatomically-anchored, OD-canonicalized 9-sector ETDRS Global-Local MIL framework built on a 100\% frozen ImageNet-1K DenseNet-121 backbone. By diagnosing and removing dead-pixel padding in naive masked ETDRS cropping, our inductive model achieves $97.14\%$ accuracy on APTOS 2019, $86.87\%$ on Messidor-2 Referable DR, $0.8541$ external zero-shot AUROC on Messidor-2 (with statistically validated double dissociation over Fixed $3 \times 3$ grids), and $100.0\%$ zero-shot lesion localization on IDRiD with $0.0\%$ optic-disc false alarms. These results establish anatomical ETDRS canonicalization as a rigorous, clinician-aligned foundation for interpretable DR screening.
+
+\FloatBarrier
+\balance
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

@@ -13,10 +13,16 @@ Sector order:
     0 central circle,  1-4 inner ring (N,E,S,W),  5-8 outer ring (N,E,S,W)
 """
 
+import os
 import math
 import cv2
 import numpy as np
 import scipy.ndimage as ndi
+
+_LOCATOR_CACHE = {}
+_DEFAULT_LOCATOR_PATH = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "models", "fovea_disc_locator.pt"
+)
 
 SECTOR_NAMES = [
     "central",
@@ -131,17 +137,105 @@ def _sector_geometry(shape, center_xy, r1, r2, r3, fov=None):
     return sectors
 
 
-def extract_regions(img_bgr: np.ndarray, out_size: int = 224):
-    """Full pipeline -> (crops, sectors, meta)."""
+def _get_learned_locator(ckpt_path: str = _DEFAULT_LOCATOR_PATH, device=None):
+    """Lazily load the trained ResNet-18 Fovea + Optic Disc locator."""
+    if not os.path.exists(ckpt_path):
+        return None, None, None
+    import torch
+    import torch.nn as nn
+    from torchvision import models
+
+    dev = torch.device(device) if device is not None else torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    key = (ckpt_path, str(dev))
+    if key in _LOCATOR_CACHE:
+        return _LOCATOR_CACHE[key]
+
+    ckpt = torch.load(ckpt_path, weights_only=False, map_location="cpu")
+    img_size = int(ckpt.get("img_size", 256))
+    net = models.resnet18(weights=None)
+    net.fc = nn.Sequential(
+        nn.Dropout(0.2),
+        nn.Linear(net.fc.in_features, 128),
+        nn.GELU(),
+        nn.Linear(128, 4),
+        nn.Sigmoid(),
+    )
+    # State dict may have 'net.' prefix from FoveaDiscLocator wrapper
+    state = {k[4:] if k.startswith("net.") else k: v for k, v in ckpt["state"].items()}
+    net.load_state_dict(state, strict=True)
+    net.eval().to(dev)
+    _LOCATOR_CACHE[key] = (net, dev, img_size)
+    return net, dev, img_size
+
+
+def find_fovea_and_disc_learned(img_bgr: np.ndarray, f_cx: float, f_cy: float, f_r: float,
+                                ckpt_path: str = _DEFAULT_LOCATOR_PATH, device=None):
+    """Predict (fovea_xy, disc_xy) in original image coordinates via the ResNet-18 locator."""
+    net, dev, img_size = _get_learned_locator(ckpt_path, device=device)
+    if net is None:
+        return None, None
+    import torch
+
+    h, w = img_bgr.shape[:2]
+    side = max(2, int(round(2.0 * f_r)))
+    ox0 = int(round(f_cx - f_r))
+    oy0 = int(round(f_cy - f_r))
+    canvas = np.zeros((side, side, 3), dtype=img_bgr.dtype)
+    sx0, sy0 = max(0, ox0), max(0, oy0)
+    sx1, sy1 = min(w, ox0 + side), min(h, oy0 + side)
+    canvas[sy0 - oy0:sy0 - oy0 + (sy1 - sy0), sx0 - ox0:sx0 - ox0 + (sx1 - sx0)] = img_bgr[sy0:sy1, sx0:sx1]
+
+    rgb = cv2.cvtColor(cv2.resize(canvas, (img_size, img_size), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB)
+    mean = torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32).view(3, 1, 1)
+    std = torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32).view(3, 1, 1)
+    x1 = (torch.from_numpy(rgb).permute(2, 0, 1).float() / 255.0 - mean) / std
+    x2 = (torch.from_numpy(np.ascontiguousarray(rgb[:, ::-1, :])).permute(2, 0, 1).float() / 255.0 - mean) / std
+
+    with torch.no_grad():
+        out = net(torch.stack([x1, x2]).to(dev)).cpu().numpy()
+    p = 0.5 * (out[0] + np.array([1.0 - out[1, 0], out[1, 1], 1.0 - out[1, 2], out[1, 3]], dtype=np.float32))
+    fovea = (float(p[0] * side + ox0), float(p[1] * side + oy0))
+    disc = (float(p[2] * side + ox0), float(p[3] * side + oy0))
+    return fovea, disc
+
+
+def extract_regions(img_bgr: np.ndarray, out_size: int = 224,
+                    use_learned_locator: bool = True, use_dfd_scale: bool = False, device=None):
+    """Full pipeline -> (crops, sectors, meta).
+
+    If use_learned_locator=True and models/fovea_disc_locator.pt exists, uses the
+    ResNet-18 Fovea+Disc locator (2.9% FOV_r error on IDRiD vs 23.6% heuristic).
+    If use_dfd_scale=True, calibrates ETDRS radii (0.5/1.5/3.0 mm) using the
+    anatomical Disc-to-Fovea Distance (DFD ~= 4.5 mm).
+    """
     gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
     green = green_channel(img_bgr)
     fov, (f_cx, f_cy, f_r) = fov_mask(gray)
-    disc_x, disc_y, disc_d, disc_ok = find_disc(green, fov)
 
-    fovea = find_fovea(green, fov, f_cx, f_cy, f_r)
-    # ETDRS-like proportions inscribed in the FOV circle
-    r1, r2, r3 = f_r * 0.22, f_r * 0.55, f_r * 0.95
-    mode = "fov_inscribed"
+    fovea_l, disc_l = (None, None)
+    if use_learned_locator:
+        fovea_l, disc_l = find_fovea_and_disc_learned(img_bgr, f_cx, f_cy, f_r, device=device)
+
+    if fovea_l is not None:
+        fovea = fovea_l
+        disc_x, disc_y = disc_l
+        disc_d = float(math.hypot(disc_x - fovea[0], disc_y - fovea[1]) / 2.5)
+        if use_dfd_scale:
+            dfd = math.hypot(disc_x - fovea[0], disc_y - fovea[1])
+            # Standard clinical ETDRS: 1mm / 3mm / 6mm diameters (radii 0.5 / 1.5 / 3.0 mm), DFD ~= 4.5 mm
+            dfd_clamped = float(np.clip(dfd, 0.35 * f_r, 0.90 * f_r))
+            r1 = dfd_clamped * (0.5 / 4.5)
+            r2 = dfd_clamped * (1.5 / 4.5)
+            r3 = dfd_clamped * (3.0 / 4.5)
+            mode = "learned_dfd_mm"
+        else:
+            r1, r2, r3 = f_r * 0.22, f_r * 0.55, f_r * 0.95
+            mode = "learned_fov_inscribed"
+    else:
+        disc_x, disc_y, disc_d, _ = find_disc(green, fov)
+        fovea = find_fovea(green, fov, f_cx, f_cy, f_r)
+        r1, r2, r3 = f_r * 0.22, f_r * 0.55, f_r * 0.95
+        mode = "fov_inscribed"
 
     sectors = _sector_geometry(img_bgr.shape, fovea, r1, r2, r3, fov)
     crops = extract_sector_crops(img_bgr, sectors, out_size=out_size)
@@ -150,6 +244,7 @@ def extract_regions(img_bgr: np.ndarray, out_size: int = 224):
         "disc": None if disc_x is None else (round(disc_x, 1), round(disc_y, 1), round(disc_d, 1)),
         "fovea": (round(fovea[0], 1), round(fovea[1], 1)),
         "fov": (round(f_cx, 1), round(f_cy, 1), round(f_r, 1)),
+        "radii": (round(r1, 1), round(r2, 1), round(r3, 1)),
     }
     return crops, sectors, meta
 

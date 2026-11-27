@@ -1,0 +1,17 @@
+{
+  "reference_regionpanel_ensemble_sha256": "60231689634cee94bad3a73d5c55323343e2762cf1d68dab9e0ebd7f8a0154c7",
+  "seeds": [
+    7,
+    13,
+    21,
+    42,
+    99
+  ],
+  "epochs": 40,
+  "tile_grid": [
+    3,
+    3
+  ],
+  "aptos_images": "/home/faraz/Projects/adip/dataset/Aptos-original/archive/aptos2019-blindness-detection/train_images",
+  "primary_metric": "Messidor-2 external any-DR AUROC"
+}

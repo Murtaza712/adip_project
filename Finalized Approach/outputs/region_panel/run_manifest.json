@@ -1,0 +1,20 @@
+{
+  "detector_sha256": "1a6ff85e39b9cd2f05414a658f7793b21bd19edb6d17b7d48de263bf23635645",
+  "aptos_ensemble_sha256": "60231689634cee94bad3a73d5c55323343e2762cf1d68dab9e0ebd7f8a0154c7",
+  "aptos_archive": "/home/faraz/Downloads/archive.zip",
+  "aptos_seeds": [
+    7,
+    13,
+    21,
+    42,
+    99
+  ],
+  "pytorch": "2.6.0+cu124",
+  "cuda": "12.4",
+  "gpu": "NVIDIA RTX A2000 Laptop GPU",
+  "counts": {
+    "aptos_test": 733,
+    "messidor2": 1744,
+    "idrid_lesion": 81
+  }
+}

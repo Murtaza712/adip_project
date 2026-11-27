@@ -1,0 +1,9 @@
+dataset,split,landmark,reference_source,n,mean_px,median_px,mean_pct_fov_radius,median_pct_fov_radius,hit_within_5pct_pct,hit_within_10pct_pct
+IDRiD C,test,fovea,expert coordinate,103,52.0352,40.0022,3.0872,2.3763,86.4078,95.1456
+IDRiD C,test,optic_disc,expert coordinate,103,32.0487,33.0311,1.9009,1.9622,99.0291,100.0
+GAMMA,training,fovea,expert coordinate,100,28.2778,20.9241,2.9795,2.19,90.0,96.0
+GAMMA,training,optic_disc,expert mask centroid,100,20.2097,17.8565,2.1311,1.866,94.0,100.0
+REFUGE2,all,optic_disc,expert mask centroid,1200,22.2044,19.2487,2.4245,2.0251,94.3333,98.6667
+REFUGE2,train,optic_disc,expert mask centroid,400,21.3256,20.1302,2.0144,1.8992,98.25,100.0
+REFUGE2,val,optic_disc,expert mask centroid,400,23.197,16.3235,2.4103,1.6961,93.0,96.0
+REFUGE2,test,optic_disc,expert mask centroid,400,22.0904,21.1313,2.8487,2.7248,91.75,100.0

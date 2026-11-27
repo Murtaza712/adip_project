@@ -1,0 +1,3 @@
+comparison,auc_difference,lower_95,upper_95,draws,seed,resampling_unit
+Full RegionPanel minus plain RGB CNN,0.07220849411449659,0.056591960062703076,0.08801326554488408,5000,42,scan
+Full RegionPanel minus dual-view CNN,0.047164503306242334,0.03770008886075654,0.05660376082525535,5000,42,scan

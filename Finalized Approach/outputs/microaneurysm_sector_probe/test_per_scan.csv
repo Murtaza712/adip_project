@@ -1,0 +1,82 @@
+scan_id,model,landmark_close_match,positive_sectors,within_eye_auc,top_hit,random_hit
+IDRiD_55,RegionPanel,False,8,1.0,1.0,0.8888888888888888
+IDRiD_56,RegionPanel,False,8,0.0,0.0,0.8888888888888888
+IDRiD_57,RegionPanel,False,4,0.7,1.0,0.4444444444444444
+IDRiD_58,RegionPanel,True,8,0.5,1.0,0.8888888888888888
+IDRiD_59,RegionPanel,True,8,0.625,1.0,0.8888888888888888
+IDRiD_60,RegionPanel,False,7,0.8571428571428571,1.0,0.7777777777777778
+IDRiD_61,RegionPanel,False,7,0.5714285714285714,1.0,0.7777777777777778
+IDRiD_62,RegionPanel,True,6,0.1111111111111111,0.0,0.6666666666666666
+IDRiD_63,RegionPanel,True,4,0.55,0.0,0.4444444444444444
+IDRiD_64,RegionPanel,False,9,,1.0,1.0
+IDRiD_65,RegionPanel,False,9,,1.0,1.0
+IDRiD_66,RegionPanel,False,6,0.8333333333333334,1.0,0.6666666666666666
+IDRiD_67,RegionPanel,True,8,1.0,1.0,0.8888888888888888
+IDRiD_68,RegionPanel,False,6,0.4444444444444444,0.0,0.6666666666666666
+IDRiD_69,RegionPanel,True,9,,1.0,1.0
+IDRiD_70,RegionPanel,False,7,0.8571428571428571,1.0,0.7777777777777778
+IDRiD_71,RegionPanel,True,9,,1.0,1.0
+IDRiD_72,RegionPanel,True,7,0.6428571428571429,1.0,0.7777777777777778
+IDRiD_73,RegionPanel,True,7,0.8571428571428571,1.0,0.7777777777777778
+IDRiD_74,RegionPanel,True,9,,1.0,1.0
+IDRiD_75,RegionPanel,False,9,,1.0,1.0
+IDRiD_76,RegionPanel,True,9,,1.0,1.0
+IDRiD_77,RegionPanel,True,8,0.625,1.0,0.8888888888888888
+IDRiD_78,RegionPanel,True,8,0.75,1.0,0.8888888888888888
+IDRiD_79,RegionPanel,True,9,,1.0,1.0
+IDRiD_80,RegionPanel,False,3,0.6666666666666666,1.0,0.3333333333333333
+IDRiD_81,RegionPanel,True,8,0.625,1.0,0.8888888888888888
+IDRiD_55,Mask-trained probe,False,8,0.75,1.0,0.8888888888888888
+IDRiD_56,Mask-trained probe,False,8,1.0,1.0,0.8888888888888888
+IDRiD_57,Mask-trained probe,False,4,0.8,1.0,0.4444444444444444
+IDRiD_58,Mask-trained probe,True,8,0.625,1.0,0.8888888888888888
+IDRiD_59,Mask-trained probe,True,8,0.75,1.0,0.8888888888888888
+IDRiD_60,Mask-trained probe,False,7,0.2857142857142857,0.0,0.7777777777777778
+IDRiD_61,Mask-trained probe,False,7,0.42857142857142855,1.0,0.7777777777777778
+IDRiD_62,Mask-trained probe,True,6,0.7222222222222222,1.0,0.6666666666666666
+IDRiD_63,Mask-trained probe,True,4,0.1,0.0,0.4444444444444444
+IDRiD_64,Mask-trained probe,False,9,,1.0,1.0
+IDRiD_65,Mask-trained probe,False,9,,1.0,1.0
+IDRiD_66,Mask-trained probe,False,6,0.8888888888888888,1.0,0.6666666666666666
+IDRiD_67,Mask-trained probe,True,8,0.75,1.0,0.8888888888888888
+IDRiD_68,Mask-trained probe,False,6,0.5,1.0,0.6666666666666666
+IDRiD_69,Mask-trained probe,True,9,,1.0,1.0
+IDRiD_70,Mask-trained probe,False,7,0.7857142857142857,1.0,0.7777777777777778
+IDRiD_71,Mask-trained probe,True,9,,1.0,1.0
+IDRiD_72,Mask-trained probe,True,7,0.8571428571428571,1.0,0.7777777777777778
+IDRiD_73,Mask-trained probe,True,7,0.7142857142857143,1.0,0.7777777777777778
+IDRiD_74,Mask-trained probe,True,9,,1.0,1.0
+IDRiD_75,Mask-trained probe,False,9,,1.0,1.0
+IDRiD_76,Mask-trained probe,True,9,,1.0,1.0
+IDRiD_77,Mask-trained probe,True,8,1.0,1.0,0.8888888888888888
+IDRiD_78,Mask-trained probe,True,8,0.875,1.0,0.8888888888888888
+IDRiD_79,Mask-trained probe,True,9,,1.0,1.0
+IDRiD_80,Mask-trained probe,False,3,0.6111111111111112,0.0,0.3333333333333333
+IDRiD_81,Mask-trained probe,True,8,0.75,1.0,0.8888888888888888
+IDRiD_55,Sector position only,False,8,0.25,1.0,0.8888888888888888
+IDRiD_56,Sector position only,False,8,0.75,1.0,0.8888888888888888
+IDRiD_57,Sector position only,False,4,0.325,0.0,0.4444444444444444
+IDRiD_58,Sector position only,True,8,0.75,1.0,0.8888888888888888
+IDRiD_59,Sector position only,True,8,0.875,1.0,0.8888888888888888
+IDRiD_60,Sector position only,False,7,1.0,1.0,0.7777777777777778
+IDRiD_61,Sector position only,False,7,0.42857142857142855,1.0,0.7777777777777778
+IDRiD_62,Sector position only,True,6,0.8888888888888888,1.0,0.6666666666666666
+IDRiD_63,Sector position only,True,4,0.225,0.0,0.4444444444444444
+IDRiD_64,Sector position only,False,9,,1.0,1.0
+IDRiD_65,Sector position only,False,9,,1.0,1.0
+IDRiD_66,Sector position only,False,6,0.9444444444444444,1.0,0.6666666666666666
+IDRiD_67,Sector position only,True,8,0.875,1.0,0.8888888888888888
+IDRiD_68,Sector position only,False,6,0.5555555555555556,1.0,0.6666666666666666
+IDRiD_69,Sector position only,True,9,,1.0,1.0
+IDRiD_70,Sector position only,False,7,0.5,1.0,0.7777777777777778
+IDRiD_71,Sector position only,True,9,,1.0,1.0
+IDRiD_72,Sector position only,True,7,0.6428571428571429,1.0,0.7777777777777778
+IDRiD_73,Sector position only,True,7,0.5714285714285714,1.0,0.7777777777777778
+IDRiD_74,Sector position only,True,9,,1.0,1.0
+IDRiD_75,Sector position only,False,9,,1.0,1.0
+IDRiD_76,Sector position only,True,9,,1.0,1.0
+IDRiD_77,Sector position only,True,8,0.875,1.0,0.8888888888888888
+IDRiD_78,Sector position only,True,8,0.875,1.0,0.8888888888888888
+IDRiD_79,Sector position only,True,9,,1.0,1.0
+IDRiD_80,Sector position only,False,3,0.3888888888888889,0.0,0.3333333333333333
+IDRiD_81,Sector position only,True,8,0.875,1.0,0.8888888888888888

@@ -1,0 +1,9 @@
+{
+  "sector_ensemble_sha256": "60231689634cee94bad3a73d5c55323343e2762cf1d68dab9e0ebd7f8a0154c7",
+  "tile_ensemble_sha256": "4eb48fd73ea15dd248562d6866ceae7e71272f864c9e3e9f3adf7d42af61b825",
+  "detector_sha256": "1a6ff85e39b9cd2f05414a658f7793b21bd19edb6d17b7d48de263bf23635645",
+  "scans_scored": 81,
+  "bootstrap_draws": 5000,
+  "bootstrap_seed": 42,
+  "primary_metric": "Any-lesion top-1 hit rate minus layout-specific chance"
+}

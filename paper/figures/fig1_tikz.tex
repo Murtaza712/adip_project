@@ -1,0 +1,199 @@
+% Standalone publication-grade TikZ architecture diagram (Fig. 1)
+% Compiles directly in Overleaf (pdflatex) or locally via tectonic
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{ink}{HTML}{111827}
+\definecolor{slate}{HTML}{4B5563}
+\definecolor{hair}{HTML}{9CA3AF}
+\definecolor{softbg}{HTML}{F8FAFC}
+\definecolor{navy}{HTML}{1E3A5F}
+\definecolor{hotred}{HTML}{C2410C}
+\definecolor{warmorg}{HTML}{FB923C}
+\definecolor{paleorg}{HTML}{FED7AA}
+\definecolor{coolgray}{HTML}{E5E7EB}
+
+\begin{document}
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=Stealth,
+  arr/.style={->, line width=0.75pt, draw=ink!80},
+  panel/.style={draw=hair, line width=0.6pt},
+  card/.style={draw=hair!70, line width=0.6pt, fill=softbg, rounded corners=1.5pt, inner sep=6pt},
+  lbl/.style={font=\sffamily\footnotesize\bfseries, text=ink},
+  sublbl/.style={font=\sffamily\scriptsize, text=slate},
+  mathlbl/.style={font=\rmfamily\footnotesize, text=ink}
+]
+
+% ================= PANEL (a): ANATOMICAL CANONICALIZATION =================
+\node[inner sep=0pt] (raw) at (0, 0) {\includegraphics[width=2.6cm]{assets/input_fundus.png}};
+\node[lbl, above=3pt of raw] {Input fundus};
+\node[sublbl, below=2pt of raw] (rawcap) {Fovea ($+$) \& optic disc ($\circ$)};
+
+% ResNet-18 locator (clean tapering slabs + 2-ch heatmap)
+\begin{scope}[shift={(-0.95,-2.75)}]
+  \fill[ink!85, rounded corners=0.8pt] (0.00, 0.00) rectangle (0.24, 0.80);
+  \fill[ink!68, rounded corners=0.8pt] (0.32, 0.10) rectangle (0.56, 0.70);
+  \fill[ink!50, rounded corners=0.8pt] (0.64, 0.20) rectangle (0.88, 0.60);
+  \draw[arr] (0.94, 0.40) -- (1.28, 0.40);
+  \fill[ink, rounded corners=1.2pt] (1.34, 0.14) rectangle (1.88, 0.66);
+  \fill[warmorg] (1.53, 0.37) circle (2.2pt);
+  \fill[cyan!60] (1.73, 0.42) circle (2.6pt);
+\end{scope}
+\node[lbl] (reslbl) at (0, -3.08) {ResNet-18 locator};
+\node[sublbl, below=1pt of reslbl, align=center] {2-ch spatial soft-argmax\\IDRiD $3.09\%$ $\cdot$ GAMMA $2.98\%$};
+\draw[arr] (rawcap.south) -- ++(0, -0.26);
+
+% OD-Canonicalized ETDRS
+\node[inner sep=0pt] (etdrs) at (4.10, 0.0) {\includegraphics[width=3.1cm]{assets/etdrs_overlay.png}};
+\node[lbl, above=3pt of etdrs] {OD-canonicalized ETDRS};
+\draw[arr] (1.05, -2.35) -- (2.05, -2.35) |- (etdrs.west);
+
+% Canonical axis schematic
+\begin{scope}[shift={(3.75,-2.85)}]
+  \draw[ink!75, line width=0.55pt] (0,0) circle (0.66cm);
+  \draw[ink!75, line width=0.55pt] (0,0) circle (0.38cm);
+  \filldraw[fill=paleorg!60, draw=ink!75, line width=0.55pt] (0,0) circle (0.15cm);
+  \foreach \a in {45,135,225,315} {
+    \draw[ink!75, line width=0.5pt] (\a:0.15cm) -- (\a:0.66cm);
+  }
+  \draw[arr, line width=0.8pt] (0,0) -- (0.88,0);
+  \node[sublbl] at (0, 0.82) {Sup};
+  \node[sublbl] at (0, -0.82) {Inf};
+  \node[sublbl] at (-0.95, 0) {Temp};
+  \node[sublbl, right] at (0.88, 0) {Nasal (OD)};
+  \node[sublbl] at (0.20, -1.16) {Mirror + rotate to fovea-to-OD axis};
+\end{scope}
+
+% Generous margins on left (-2.05) and right (6.10)
+\draw[panel] (-2.05, 2.15) rectangle (6.10, -4.35);
+\node[anchor=south west, inner sep=0pt] at (-2.05, 2.28) {\textbf{a}\hspace{4pt}Anatomical landmarking \& OD-canonicalized ETDRS grid};
+
+% ================= PANEL (b): DUAL-VIEW EXTRACTION & FROZEN ENCODER =================
+\node[lbl, anchor=west] (rgblbl) at (6.70, 1.48) {RGB views};
+\node[inner sep=0pt] (rgbw) at (7.70, 0.42) {\includegraphics[width=1.95cm]{assets/rgb_wedges.png}};
+\node[sublbl, below=1pt of rgbw] {9 ETDRS wedges};
+\node[inner sep=0pt] (rgbg) at (9.60, 0.42) {\includegraphics[width=1.18cm]{assets/global_rgb.png}};
+\node[sublbl, below=3pt of rgbg] {Global};
+
+\node[lbl, anchor=west] (bglbl) at (6.70, -1.25) {Ben Graham views};
+\node[inner sep=0pt] (bgw) at (7.70, -2.35) {\includegraphics[width=1.95cm]{assets/bg_wedges.png}};
+\node[sublbl, below=1pt of bgw] {9 ETDRS wedges};
+\node[inner sep=0pt] (bgg) at (9.60, -2.35) {\includegraphics[width=1.18cm]{assets/global_bg.png}};
+\node[sublbl, below=3pt of bgg] {Global};
+
+\node[mathlbl] (bagtxt) at (8.40, -3.78) {Bag: $20 \times 3 \times 224 \times 224$};
+
+% Frozen DenseNet-121 tapering dense blocks (centered with generous right padding)
+\begin{scope}[shift={(10.90,-1.55)}]
+  \fill[ink!90, rounded corners=1pt] (0.00, 0.00) rectangle (0.30, 1.80);
+  \fill[ink!72, rounded corners=1pt] (0.40, 0.18) rectangle (0.70, 1.62);
+  \fill[ink!56, rounded corners=1pt] (0.80, 0.36) rectangle (1.10, 1.44);
+  \fill[ink!40, rounded corners=1pt] (1.20, 0.54) rectangle (1.50, 1.26);
+  \draw[hair, dashed, line width=0.6pt] (0.15, 1.82) to[out=28,in=152] (1.35, 1.30);
+  \draw[slate, line width=0.9pt] (0.64, 2.04) arc (180:0:0.11cm);
+  \fill[slate, rounded corners=0.8pt] (0.60, 1.86) rectangle (0.90, 2.05);
+  \fill[white] (0.75, 1.95) circle (0.9pt);
+\end{scope}
+\node[lbl] (dnlbl) at (11.65, -1.90) {DenseNet-121};
+\node[sublbl, below=1pt of dnlbl] (dnsub) {Frozen ImageNet-1K};
+\node[mathlbl, below=2pt of dnsub] {$20 \times 1024\text{-d}$};
+
+\draw[arr] (rgbg.east) -- (10.80, -0.45);
+\draw[arr] (bgg.east) -- (10.80, -0.95);
+
+\draw[panel] (6.45, 2.15) rectangle (13.15, -4.35);
+\node[anchor=south west, inner sep=0pt] at (6.45, 2.28) {\textbf{b}\hspace{4pt}Dual-view extraction \& frozen representation};
+\draw[arr] (6.10, -1.10) -- (6.45, -1.10);
+
+% ================= PANEL (c): GLOBAL-LOCAL MIL & CLINICAL OUTPUT =================
+\node[card, fill=white, draw=ink!60, minimum width=3.40cm, align=center] (gbranch) at (15.55, 0.70) {
+  \textbf{Global branch}\\[2pt]
+  {\scriptsize\color{slate}$\mathrm{Concat}(\mathrm{RGB}, \mathrm{BG}) \rightarrow \mathrm{MLP}$}\\[2pt]
+  $g \in \mathbb{R}$
+};
+
+\node[card, fill=white, draw=ink!60, minimum width=3.40cm, minimum height=2.65cm, align=center] (lbranch) at (15.55, -1.95) {
+  \textbf{Local 9-sector MIL branch}\\[1pt]
+  {\scriptsize\color{slate}ETDRS embeddings + PosEmb}\\[24pt]
+  $\alpha_i = \mathrm{softmax}(s_i),\; i=1\dots 9$\\[4pt]
+  {\scriptsize\color{slate}Gated MIL aggregation}\\[1pt]
+  $\ell = \sum_{i=1}^{9} \alpha_i s_i$
+};
+
+% 9 sector logit bars inside lbranch
+\begin{scope}[shift={(14.25,-1.80)}]
+  \foreach \k/\c in {0/coolgray,1/coolgray,2/hotred,3/warmorg,4/coolgray,5/coolgray,6/coolgray,7/coolgray,8/coolgray} {
+    \fill[\c] (\k*0.30, 0) rectangle ++(0.20, 0.42);
+  }
+\end{scope}
+
+% Clean linear fusion block (ZERO crossing lines, ZERO awkward + circle)
+\node[card, minimum width=1.85cm, align=center, fill=white, draw=ink!70] (fusion) at (19.25, -0.65) {
+  \textbf{Fusion}\\[2pt]
+  $z = w_g g + w_\ell \ell$\\[2pt]
+  {\scriptsize\color{slate}$p = \sigma(z)$}
+};
+\draw[arr] (gbranch.east) -| (17.90, -0.42) -- ([yshift=6.5pt]fusion.west);
+\draw[arr] (lbranch.east) -| (17.90, -0.88) -- ([yshift=-6.5pt]fusion.west);
+
+% Clinical ETDRS output (sleek circular probability ring + 9-sector ETDRS polar heatmap)
+\node[lbl] (outlbl) at (22.45, 1.55) {Clinical ETDRS output};
+
+% Circular diagnostic ring gauge (image-level probability p)
+\begin{scope}[shift={(21.55, 0.62)}]
+  \draw[coolgray, line width=3.2pt] (0,0) circle (0.42cm);
+  \draw[hotred, line width=3.2pt, line cap=round] (90:0.42cm) arc (90:-266:0.42cm);
+  \node[font=\sffamily\footnotesize\bfseries, text=hotred] at (0,0) {0.99};
+\end{scope}
+\node[lbl, text=hotred, anchor=west] at (22.12, 0.78) {DR positive};
+\node[sublbl, anchor=west] at (22.12, 0.46) {Image prob. $p = \sigma(z)$};
+
+% Native TikZ 9-sector ETDRS polar heatmap
+\begin{scope}[shift={(22.45, -1.25)}]
+  \fill[coolgray!70] (0,0) circle (1.10cm);
+  \fill[paleorg] (135:1.10cm) arc (135:225:1.10cm) -- (225:0.66cm) arc (225:135:0.66cm) -- cycle;
+  \fill[coolgray] (0,0) circle (0.66cm);
+  \fill[hotred] (135:0.66cm) arc (135:225:0.66cm) -- (225:0.27cm) arc (225:135:0.27cm) -- cycle;
+  \fill[warmorg] (0,0) circle (0.27cm);
+  \draw[white, line width=1.1pt] (0,0) circle (1.10cm) (0,0) circle (0.66cm) (0,0) circle (0.27cm);
+  \foreach \a in {45,135,225,315} {
+    \draw[white, line width=1.1pt] (\a:0.27cm) -- (\a:1.10cm);
+  }
+  \node[font=\sffamily\tiny\bfseries, text=white] at (0,0) {C};
+  \node[font=\sffamily\tiny\bfseries, text=white] at (-0.47,0) {IT};
+  \node[font=\sffamily\tiny, text=slate] at (0.47,0) {IN};
+  \node[font=\sffamily\tiny, text=slate] at (0,0.47) {IS};
+  \node[font=\sffamily\tiny, text=slate] at (0,-0.47) {II};
+  \node[font=\sffamily\tiny, text=slate] at (-0.88,0) {OT};
+  \node[font=\sffamily\tiny, text=slate] at (0.88,0) {ON};
+  \node[font=\sffamily\tiny, text=slate] at (0,0.88) {OS};
+  \node[font=\sffamily\tiny, text=slate] at (0,-0.88) {OI};
+\end{scope}
+
+% Minimalist MIL attention weights (alpha_i)
+\begin{scope}[shift={(20.90, -3.72)}]
+  \node[sublbl, anchor=west, font=\sffamily\scriptsize\bfseries] at (0, 0.92) {Sector attention $\alpha_i$ ($\Sigma = 100\%$)};
+  \node[sublbl, anchor=west] at (0, 0.64) {In-Temp};
+  \fill[hotred] (1.30, 0.56) rectangle ++(1.20, 0.14);
+  \node[sublbl, anchor=west] at (2.55, 0.64) {85.6\%};
+  \node[sublbl, anchor=west] at (0, 0.36) {Out-Temp};
+  \fill[warmorg] (1.30, 0.28) rectangle ++(0.22, 0.14);
+  \node[sublbl, anchor=west] at (1.57, 0.36) {10.4\%};
+  \node[sublbl, anchor=west] at (0, 0.08) {Central};
+  \fill[paleorg] (1.30, 0.00) rectangle ++(0.10, 0.14);
+  \node[sublbl, anchor=west] at (1.45, 0.08) {3.9\%};
+\end{scope}
+
+\draw[arr] (fusion.east) -- (20.90, -0.65);
+
+\draw[panel] (13.50, 2.15) rectangle (24.90, -4.35);
+\node[anchor=south west, inner sep=0pt] at (13.50, 2.28) {\textbf{c}\hspace{4pt}Global-local ETDRS MIL \& clinical output};
+\draw[arr] (13.15, -1.10) -- (13.50, -1.10);
+
+\end{tikzpicture}
+\end{document}

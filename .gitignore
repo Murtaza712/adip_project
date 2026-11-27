@@ -35,13 +35,33 @@ Thumbs.db
 *.synctex.gz
 
 # ---- Added: large / regenerable artifacts and licensed data (do NOT push) ----
-# Raw datasets (APTOS/ODIR/IDRiD/DDR) - download separately
+# Raw datasets (APTOS/ODIR/IDRiD/DDR/REFUGE2/GAMMA) - download separately
 dataset/IDRiD/
+dataset/REFUGE2/
+dataset/GAMMA/
 dataset/DDR*/
+dataset/_archives/
+dataset/_legacy_vasculognn/
+dataset/APTOS2019
+dataset/Aptos-original/
+dataset/Messidor2
 *.tif
 *.tiff
 
-# Regenerable feature / crop caches (GBs)
+# Large regenerable feature caches (>50MB, exceed GitHub limits); keep model weights, CSVs, PNGs & scripts tracked!
+Finalized Approach/outputs/etdrs_grid_fix/aptos_train_fixed_etdrs_features.pt
+Finalized Approach/outputs/etdrs_grid_fix/aptos_test_fixed_etdrs_features.pt
+Finalized Approach/outputs/etdrs_grid_fix/aptos_val_fixed_etdrs_features.pt
+Finalized Approach/outputs/etdrs_grid_fix/messidor2_fixed_etdrs_features.pt
+Finalized Approach/outputs/etdrs_grid_fix/trained_5seed_ensembles.pt
+Finalized Approach/outputs/region_panel/aptos_features.pt
+Finalized Approach/outputs/region_panel/messidor2_features.pt
+Finalized Approach/outputs/fixed_tile_control/aptos_train_tile_features.pt
+Finalized Approach/outputs/fixed_tile_control/aptos_test_tile_features.pt
+Finalized Approach/outputs/fixed_tile_control/messidor2_tile_features.pt
+04_Novel_Contribution_RegionPanel/models/messidor2_optionA_features.pt
+04_Novel_Contribution_RegionPanel/models/odir5k_optionA_features.pt
+04_Novel_Contribution_RegionPanel/models/sector_features_learned_*.pt
 04_Novel_Contribution_RegionPanel/models/sector_crops_*.pt
 04_Novel_Contribution_RegionPanel/models/sector_crops_*.partial.pt
 04_Novel_Contribution_RegionPanel/models/tile_features_*.pt

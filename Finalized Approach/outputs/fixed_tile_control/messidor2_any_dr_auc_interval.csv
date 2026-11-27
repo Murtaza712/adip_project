@@ -1,0 +1,2 @@
+comparison,auc_difference,lower_95,upper_95,draws,seed,resampling_unit
+Fovea-centered sectors minus fixed tiles,-0.0007871683444712341,-0.013319950118954545,0.011384523621136589,5000,42,scan

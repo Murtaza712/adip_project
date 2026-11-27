@@ -1,0 +1,10 @@
+model,paired_group_p,holm_adjusted_p
+max_without_inner_S,0.03125,0.28125
+max_without_inner_N,0.3876953125,1.0
+max_without_outer_S,0.3876953125,1.0
+max_without_inner_E,0.5,1.0
+max_without_outer_E,0.5,1.0
+max_without_central,0.8318119049072266,1.0
+max_without_outer_N,1.0,1.0
+max_without_inner_W,1.0,1.0
+max_without_outer_W,1.0,1.0

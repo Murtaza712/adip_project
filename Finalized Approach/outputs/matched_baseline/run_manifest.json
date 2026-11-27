@@ -1,0 +1,25 @@
+{
+  "regionpanel_ensemble_sha256": "60231689634cee94bad3a73d5c55323343e2762cf1d68dab9e0ebd7f8a0154c7",
+  "seeds": [
+    7,
+    13,
+    21,
+    42,
+    99
+  ],
+  "epochs": 40,
+  "batch_size": 64,
+  "primary_comparison": "Full RegionPanel vs plain RGB CNN on Messidor-2 any-DR AUROC",
+  "baseline_views": {
+    "rgb_cnn": [
+      "rgb"
+    ],
+    "dual_view_cnn": [
+      "rgb",
+      "bg"
+    ]
+  },
+  "threshold": 0.5,
+  "pytorch": "2.6.0+cu124",
+  "device": "cuda"
+}
