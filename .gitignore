@@ -11,7 +11,9 @@ __pycache__/
 # Large Datasets & Raw Image Archives (Do NOT push to GitHub)
 dataset/ODIR-5K/
 dataset/preprocessed_images/
+dataset/aptos2019_raw/
 02_Paper_Replication_Zedadra2025/dataset/
+05_Novel_Contribution_ETDRS_VasculoGNN/models/etdrs_graphs_*.pt
 *.zip
 *.tar.gz
 *.rar

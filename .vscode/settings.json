@@ -1,0 +1,7 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.analysis.extraPaths": [
+        "${workspaceFolder}/05_Novel_Contribution_ETDRS_VasculoGNN/code",
+        "${workspaceFolder}/04_Novel_Contribution_RegionPanel/code"
+    ]
+}

@@ -1,0 +1,41 @@
+# ADIP Project Dependencies (VasculoGNN + DRdiag Replication + ETDRS Region-Panel)
+# Install inside your active virtual environment:
+#   .venv/bin/pip install -r requirements.txt
+#
+# Tip: For a smaller CPU-only PyTorch download (sufficient for VasculoGNN):
+#   .venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+#   .venv/bin/pip install -r requirements.txt
+
+# Core Numerical & Scientific Computing
+numpy
+pandas
+scipy
+scikit-learn
+
+# Digital Image Processing & Computer Vision
+opencv-python
+scikit-image
+pillow
+
+# Graph Processing & Plotting
+networkx
+matplotlib
+seaborn
+
+# Deep Learning & Graph Neural Networks
+torch
+torchvision
+torch-geometric
+
+# Vision Foundation Features (DINOv3 in 04_Novel_Contribution_RegionPanel)
+transformers
+safetensors
+
+# Jupyter Notebooks & Utilities
+jupyter
+ipykernel
+nbformat
+tqdm
+
+# Optional: Kaggle dataset download helper
+# kagglehub
