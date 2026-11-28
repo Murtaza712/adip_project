@@ -45,7 +45,7 @@
   \fill[cyan!60] (1.73, 0.42) circle (2.6pt);
 \end{scope}
 \node[lbl] (reslbl) at (0, -3.08) {ResNet-18 locator};
-\node[sublbl, below=1pt of reslbl, align=center] {2-ch spatial soft-argmax\\IDRiD $3.09\%$ $\cdot$ GAMMA $2.98\%$};
+\node[sublbl, below=1pt of reslbl, align=center] {Direct $(f_x,f_y,d_x,d_y)$ + flip TTA\\IDRiD $3.09\%$ $\cdot$ GAMMA $2.98\%$};
 \draw[arr] (rawcap.south) -- ++(0, -0.26);
 
 % OD-Canonicalized ETDRS
@@ -66,12 +66,12 @@
   \node[sublbl] at (0, -0.82) {Inf};
   \node[sublbl] at (-0.95, 0) {Temp};
   \node[sublbl, right] at (0.88, 0) {Nasal (OD)};
-  \node[sublbl] at (0.20, -1.16) {Mirror + rotate to fovea-to-OD axis};
+  \node[sublbl] at (0.20, -1.16) {Horizontal flip: Nasal (OD) right};
 \end{scope}
 
-% Generous margins on left (-2.05) and right (6.10)
-\draw[panel] (-2.05, 2.15) rectangle (6.10, -4.35);
-\node[anchor=south west, inner sep=0pt] at (-2.05, 2.28) {\textbf{a}\hspace{4pt}Anatomical landmarking \& OD-canonicalized ETDRS grid};
+% Generous margins on left (-2.28) and right (6.10)
+\draw[panel] (-2.28, 2.15) rectangle (6.10, -4.35);
+\node[anchor=south west, inner sep=0pt] at (-2.28, 2.28) {\textbf{a}\hspace{4pt}Anatomical landmarking \& OD-canonicalized ETDRS grid};
 
 % ================= PANEL (b): DUAL-VIEW EXTRACTION & FROZEN ENCODER =================
 \node[lbl, anchor=west] (rgblbl) at (6.70, 1.48) {RGB views};
@@ -119,10 +119,10 @@
 
 \node[card, fill=white, draw=ink!60, minimum width=3.40cm, minimum height=2.65cm, align=center] (lbranch) at (15.55, -1.95) {
   \textbf{Local 9-sector MIL branch}\\[1pt]
-  {\scriptsize\color{slate}ETDRS embeddings + PosEmb}\\[24pt]
-  $\alpha_i = \mathrm{softmax}(s_i),\; i=1\dots 9$\\[4pt]
-  {\scriptsize\color{slate}Gated MIL aggregation}\\[1pt]
-  $\ell = \sum_{i=1}^{9} \alpha_i s_i$
+  {\scriptsize\color{slate}LayerNorm + GELU (+ PosEmb)}\\[24pt]
+  $s_1,\dots,s_9$ (sector logits)\\[4pt]
+  {\scriptsize\color{slate}Max-pool MIL aggregation}\\[1pt]
+  $\ell = \max\text{-pool}(\{\mathbf{h}_i, s_i\})$
 };
 
 % 9 sector logit bars inside lbranch
@@ -132,11 +132,11 @@
   }
 \end{scope}
 
-% Clean linear fusion block (ZERO crossing lines, ZERO awkward + circle)
-\node[card, minimum width=1.85cm, align=center, fill=white, draw=ink!70] (fusion) at (19.25, -0.65) {
-  \textbf{Fusion}\\[2pt]
-  $z = w_g g + w_\ell \ell$\\[2pt]
-  {\scriptsize\color{slate}$p = \sigma(z)$}
+% Clean linear fusion block (exact sigmoid-gated convex combination)
+\node[card, minimum width=2.05cm, align=center, fill=white, draw=ink!70] (fusion) at (19.30, -0.65) {
+  \textbf{Gated Fusion}\\[2pt]
+  $z = (1{-}w)g + w\ell$\\[2pt]
+  {\scriptsize\color{slate}$w=\sigma(\alpha),\; p = \sigma(z)$}
 };
 \draw[arr] (gbranch.east) -| (17.90, -0.42) -- ([yshift=6.5pt]fusion.west);
 \draw[arr] (lbranch.east) -| (17.90, -0.88) -- ([yshift=-6.5pt]fusion.west);
